@@ -51,7 +51,7 @@ export class Engine {
   async load() {
     const P = (v: number) => useStore.setState({ progress: v }), base = import.meta.env.BASE_URL + 'data/';
     const get = async (f: string) => { const x = await fetch(base + f); if (!x.ok) throw new Error(f + ' ' + x.status); return x; };
-    const [site, t0, t1, mask] = await Promise.all([get('site.json').then((x) => x.json() as Promise<Site>), get('terrain.bin').then((x) => x.arrayBuffer()), get('terrain_outer.bin').then((x) => x.arrayBuffer()), new THREE.TextureLoader().loadAsync(base + 'surface.png')]);
+    const [site, t0, t1, mask] = await Promise.all([get('site.json').then((x) => x.json() as Promise<Site>), get('terrain.json').then((x) => x.json() as Promise<number[]>), get('terrain_outer.json').then((x) => x.json() as Promise<number[]>), new THREE.TextureLoader().loadAsync(base + 'surface.png')]);
     P(0.35); await tick(); this.site = site; this.ter = new Terrain(site, new Uint16Array(t0)); this.camp = campus(this.ter); this.ter.refresh(); P(0.6); await tick();
     mask.anisotropy = 8; mask.generateMipmaps = true; GROUND.uH.value = this.ter.tex; GROUND.uHO.value.set(this.ter.x0, this.ter.zTop, this.ter.w, this.ter.h); GROUND.uMask.value = mask; setVoids(this.camp.voids);
     this.rig.ground = (x, z) => this.ter.at(x, z); this.materials(); this.buildArch(); P(0.75); await tick(); this.buildGround(new Uint16Array(t1)); P(0.9); await tick(); this.buildExtras(); this.bind();

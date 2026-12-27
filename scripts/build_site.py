@@ -12,8 +12,8 @@ E0, N0, E1, N1 = 388555, 3773690, 388975, 3774130          # site-model rectangl
 dem = np.load(f'{D}/dem_B23.npy')                           # rows from N 3774800, cols from E 387900
 def demwin(e0, n0, e1, n1, s=1): return dem[int(3774800-n1):int(3774800-n0)+1:s, int(e0-387900):int(e1-387900)+1:s]
 z = demwin(E0, N0, E1, N1); H, W = z.shape
-q = np.round((z-100)*100).astype('<u2'); q.tofile(f'{OUT}/terrain.bin')
-z2 = dem[0:1800:8, 0:1800:8]; np.round((z2-100)*100).astype('<u2').tofile(f'{OUT}/terrain_outer.bin')
+q = np.round((z-100)*100).astype('<u2'); json.dump(q.ravel().tolist(), open(f'{OUT}/terrain.json','w'), separators=(',',':'))
+z2 = dem[0:1800:8, 0:1800:8]; json.dump(np.round((z2-100)*100).astype('<u2').ravel().tolist(), open(f'{OUT}/terrain_outer.json','w'), separators=(',',':'))
 T = Transformer.from_crs(4326, 26911, always_xy=True)
 loc = lambda g: transform(lambda x, y, z=None: tuple(np.array(T.transform(x, y)) - np.array([[OE], [ON]])), g)
 P = np.load(f'{D}/pc_CA_LosAngeles_1_B23.npy'); e, n, pz, cl = P[:,0], P[:,1], P[:,2], P[:,3]
