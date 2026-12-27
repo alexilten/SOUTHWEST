@@ -98,7 +98,7 @@ export function campus(ter: Terrain): Campus {
   /* ================= MAIN BUILDING, 1912 to 1914 ================= */
   const U0 = -25.9, U1 = 20.4, V0 = -7.55, V1 = 3.35, th = 0.8, seam = 181.24, eave = 187.72;
   const wS = [-20.3, -17.2, -14.1, -10.97, -8.04], wE = [9.67, 12.79, 15.83];
-  const up = (u: number) => win(u, 1.6, 183.5, 3.3, { head: 'round', cols: 2, rows: 4 }), dn = (u: number) => win(u, 1.55, 178.8, 1.86, { cols: 2, rows: 2 });
+  const SKIN = 0.36, up = (u: number) => win(u, 1.6, 183.5, 3.3, { head: 'round', cols: 2, rows: 4, recess: 0.26 }), dn = (u: number) => win(u, 1.55, 178.8, 1.86, { cols: 2, rows: 2 });
   B.with({ b: 'main', lv: 'S', id: 'main', conf: 'A' }, () => {
     B.wall([U0, V0], [-2.6, V0], 173.6, F.low - 0.3, th, [{ s: -18.8 - U0, w: 1, z: F.terrace, h: 2.1, fill: 'door' }]);
     B.wall([4.1, V0], [U1, V0], 173.6, F.low - 0.3, th); B.wall([U1, V1], [U0, V1], 173.6, F.low - 0.3, th, [{ s: U1 + 21.6, w: 1.1, z: F.sub, h: 2.1, fill: 'none' }]);
@@ -124,9 +124,10 @@ export function campus(ter: Terrain): Campus {
   });
   B.with({ b: 'main', lv: 'L2', id: 'main', conf: 'A' }, () => {
     const s = (l: Op[], u: number): Opening[] => l.map(({ at: a, ...o }) => ({ ...o, s: a - u }));
-    B.wall([U0, V0], [-2.6, V0], seam, eave, th, s(wS.map(up), U0)); B.wall([4.1, V0], [U1, V0], seam, eave, th, s(wE.map(up), 4.1));
-    B.wall([U1, V1], [U0, V1], seam, eave, th, [...[-10.97, -8.04, 15.83].map(up).map(({ at: a, ...o }) => ({ ...o, s: U1 - a })), { s: U1 + 17.2, w: 1.6, z: F.up, h: 3.1, head: 'round', fill: 'none' }, { s: U1 - 0.65, w: 1.7, z: F.up, h: 2.3, fill: 'none' }, { s: U1 - 6.6, w: 1.6, z: F.up, h: 2.3, fill: 'none' }]);
-    B.wall([U0, V1], [U0, V0], seam, [[0, 188.25], [0.9, 188.25], [0.9, 188.75], [3.3, 189.75], [3.3, 190.5], [7.4, 190.5], [7.4, 189.75], [10, 188.75], [10, 188.25], [10.9, 188.25]], 0.8, [{ s: V1 + 2.2, w: 3.2, z: F.up, h: 4.1, head: 'round', fill: 'window', cols: 4, rows: 5 }]);
+    // Halls: glazing stays in the outer skin; inside, the arches are closed and display cases are sunk into the wall (2026 scan)
+    B.wall([U0, V0], [-2.6, V0], seam, eave, SKIN, s(wS.map(up), U0)); B.wall([4.1, V0], [U1, V0], seam, eave, SKIN, s(wE.map(up), 4.1));
+    B.wall([U1, V1], [U0, V1], seam, eave, SKIN, [...[-10.97, -8.04, 15.83].map(up).map(({ at: a, ...o }) => ({ ...o, s: U1 - a })), { s: U1 + 17.2, w: 1.6, z: F.up, h: 3.1, head: 'round', recess: 0.28, fill: 'none' }, { s: U1 - 0.65, w: 1.7, z: F.up, h: 2.3, fill: 'none' }, { s: U1 - 6.6, w: 1.6, z: F.up, h: 2.3, fill: 'none' }]);
+    B.wall([U0, V1], [U0, V0], seam, [[0, 188.25], [0.9, 188.25], [0.9, 188.75], [3.3, 189.75], [3.3, 190.5], [7.4, 190.5], [7.4, 189.75], [10, 188.75], [10, 188.25], [10.9, 188.25]], SKIN, [{ s: V1 + 2.2, w: 3.2, z: F.up, h: 4.1, head: 'round', fill: 'window', cols: 4, rows: 5, fan: 9, recess: 0.28 }]);
     B.wall([U1, V0], [U1, V1], seam, [[0, 188], [5.55, 190.05], [10.9, 188]], th, [{ s: -4 - V0, w: 1.3, z: F.up, h: 2.3, fill: 'none' }]);
     slab(-25.1, -6.75, -3.3, 2.55, F.up, 0.28); slab(4.75, -6.75, 19.6, 2.55, F.up, 0.28);
     // Sprague Hall balcony
@@ -137,12 +138,23 @@ export function campus(ter: Terrain): Campus {
   B.with({ b: 'main', lv: 'L2', id: 'halls', conf: 'B' }, () => {
     vault(-25.1, -3.3, -6.75, 2.55, 186.3, 188.55, sk1); vault(4.75, 19.6, -6.75, 2.55, 186.3, 188.55, sk2);
     const c = 185.98; cornice([-25.1, -6.75], [-3.3, -6.75], c, wS.map((u) => u + 25.1)); cornice([-3.3, 2.55], [-25.1, 2.55], c, [-10.97, -8.04].map((u) => -3.3 - u)); cornice([4.75, -6.75], [19.6, -6.75], c, wE.map((u) => u - 4.75)); cornice([19.6, 2.55], [4.75, 2.55], c, [19.6 - 15.83]);
-    // case fronts below a continuous ledge, plain sunk panels above, as photographed
-    const frame = (a: V2, b: V2, x: number, w: number, z0: number, z1: number, d: number, f = 0.08) => B.profile(a, b, [[x - w / 2, z0], [x + w / 2, z0], [x + w / 2, z1], [x - w / 2, z1]], [[[x - w / 2 + f, z0 + f], [x + w / 2 - f, z0 + f], [x + w / 2 - f, z1 - f], [x - w / 2 + f, z1 - f]]], 0, d, { layer: 'detail', mat: 'inner', conf: 'C' });
-    const run = (a: V2, b: V2, doors: [number, number][], wins: number[]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); let s = 0; for (const [p, q] of [...doors, [L, L]]) { if (p - s > 0.5) { B.profile(a, b, [[s, 183.36], [p, 183.36], [p, 183.5], [s, 183.5]], [], 0, 0.17, { layer: 'detail', mat: 'inner', conf: 'B' }); const n = Math.max(1, Math.round((p - s) / 1.55)), w = (p - s) / n; for (let i = 0; i < n; i++) frame(a, b, s + w * (i + 0.5), w, F.up, 183.36, 0.12, 0.11); } s = q; }
-      const e = [0.35, ...wins.flatMap((u) => [u - 1.05, u + 1.05]), L - 0.35]; for (let i = 0; i < e.length; i += 2) { const g = e[i + 1] - e[i]; if (g < 0.5) continue; const n = Math.max(1, Math.round(g / 1.7)); for (let j = 0; j < n; j++) frame(a, b, e[i] + (g * (j + 0.5)) / n, g / n - 0.2, 183.85, 185.75, 0.05, 0.07); } };
-    run([-25.1, -6.75], [-3.3, -6.75], [], wS.map((u) => u + 25.1)); run([-3.3, 2.55], [-25.1, 2.55], [[12.9, 14.9]], [3.3 - 3.3 + 4.74, 7.67].sort((x, y) => x - y));
-    run([4.75, -6.75], [19.6, -6.75], [], wE.map((u) => u - 4.75)); run([19.6, 2.55], [4.75, 2.55], [[12, 14.1]], [3.77]);
+    // The wall between skin and room: cases sunk below a ledge, blind arches and plain panels above it, as scanned in 2026
+    const LED = F.up + 2.43, hole = (x: number, w: number, z0: number, z1: number, head: Opening['head'] = 'flat'): Opening => ({ s: x, w, z: z0, h: z1 - z0, head, fill: 'none' });
+    const inside = (a: V2, b: V2, z1: number | V2[], bays: { x: number; w: number; arch?: boolean }[], open: Opening[], lo = 0, hi = 0) => {
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), du = (b[0] - a[0]) / L, dv = (b[1] - a[1]) / L, off = (d: number): [V2, V2] => [[a[0] - dv * d, a[1] + du * d], [b[0] - dv * d, b[1] + du * d]];
+      const free = (x: number, w: number) => x - w / 2 > lo + 0.05 && x + w / 2 < L - hi - 0.05 && open.every((o) => Math.abs(o.s - x) > (o.w + w) / 2 + 0.08), low = bays.filter((q) => free(q.x, q.w)), cases = low.map((q) => hole(q.x, q.w, F.up + 0.04, F.up + 2.08));
+      const high = bays.filter((q) => free(q.x, q.w) || open.every((o) => o.z + o.h < LED)).map((q) => (q.arch ? hole(q.x, 1.58, LED, 186.32, 'round') : hole(q.x, q.w - 0.12, LED, F.up + 3.78)));
+      const t: Partial<Tag> = { layer: 'walls', mat: 'inner', conf: 'A' }; B.wall(...off(SKIN), seam, z1, 0.37, [...open, ...cases], t); B.wall(...off(SKIN + 0.37), seam, z1, 0.07, [...open, ...cases, ...high], t);
+      // dado that carries the cases, a hand's breadth proud of the wall
+      const cut = [...open].sort((p, q) => p.s - q.s); let s = lo; const run = (p: number, q: number) => { if (q - p < 0.3) return; B.profile(...off(th), [[p, F.up], [q, F.up], [q, LED - 0.04], [q - 0.03, LED], [p + 0.03, LED], [p, LED - 0.04]], cases.filter((o) => o.s > p && o.s < q).map((o) => Builder.head({ ...o, fill: 'none' })), 0, 0.05, { layer: 'detail', mat: 'inner', conf: 'A' }); };
+      for (const o of cut) { run(s, o.s - o.w / 2 - 0.06); s = o.s + o.w / 2 + 0.06; } run(s, L - hi);
+      for (const q of low) B.profile(...off(SKIN), [[q.x - q.w / 2, F.up], [q.x + q.w / 2, F.up], [q.x + q.w / 2, F.up + 0.64], [q.x - q.w / 2, F.up + 0.64]], [], 0, 0.36, { layer: 'detail', mat: 'inner', conf: 'B' });
+    };
+    const bay = (list: number[], arches: number[], f: (u: number) => number) => list.flatMap((u, i) => { const ar = arches.some((q) => Math.abs(q - u) < 0.3), n = [{ x: f(u), w: 1.62, arch: ar }]; if (i < list.length - 1) n.push({ x: f((u + list[i + 1]) / 2), w: Math.min(1.0, Math.abs(u - list[i + 1]) - 1.62 - 0.44), arch: false }); return n; });
+    const cS = [-23.4, ...wS, -5.0], cE = [6.6, ...wE, 18.4];
+    inside([-25.9, V0], [-2.6, V0], 187.2, bay(cS, wS, (u) => u + 25.9), [], 0.8, 0.7); inside([-3.3, V1], [U0, V1], 187.2, bay([-5.0, -8.04, -10.97, -14.1, -17.2, -20.3, -23.4], [-8.04, -10.97], (u) => -3.3 - u), [hole(13.9, 1.6, F.up, F.up + 3.1, 'round')], 0, 0.8);
+    inside([4.75, V0], [U1, V0], 187.2, bay(cE, wE, (u) => u - 4.75), [], 0, 0.8); inside([U1, V1], [4.75, V1], 187.2, bay([18.4, 15.83, 12.79, 9.67], [15.83], (u) => U1 - u), [hole(U1 - 6.6, 1.6, F.up, F.up + 2.3)], 0.8, 0);
+    inside([U0, V1], [U0, V0], 188.2, [{ x: 2.05, w: 2.0 }, { x: 8.95, w: 2.0 }], [hole(V1 + 2.2, 3.2, F.up, F.up + 4.1, 'round')], 0.8, 0.8);
   });
   B.with({ b: 'main', lv: 'R', id: 'main', conf: 'A' }, () => {
     const zr = 190.15, z0 = 187.62, rv = -2.0, holes = [...sk1, ...sk2].flatMap(([a, b]): [number, number, number, number][] => [[a, rv - 1.55, b, rv - 0.32], [a, rv + 0.32, b, rv + 1.55]]);
@@ -157,8 +169,10 @@ export function campus(ter: Terrain): Campus {
   B.with({ b: 'main', id: 'entrance', conf: 'A' }, () => {
     B.with({ lv: 'L2' }, () => {
       const L = 8.05, z = F.low - 0.3;
-      B.wall([-3.3, -12.5], [4.75, -12.5], z, [[0, 184.95], [0.6, 184.95], [L / 2, 186.75], [L - 0.6, 184.95], [L, 184.95]], 0.75, [{ s: mu + 0.08 + 3.3, w: 3.4, z: 179.1, h: 5.45, head: 'round', fill: 'window', cols: 6, rows: 8, sill: true, recess: 0.45 }]);
-      { const o: Opening = { s: mu + 3.38, w: 3.4, z: 179.1, h: 5.45, head: 'round' }; B.profile([-3.3, -12.5], [4.75, -12.5], Builder.head(o, 0.56), [Builder.head(o, 0.63)], 0.44, 0.54, { layer: 'detail', mat: 'wood' }); }
+      B.wall([-3.3, -12.5], [4.75, -12.5], z, [[0, 184.95], [0.6, 184.95], [L / 2, 186.75], [L - 0.6, 184.95], [L, 184.95]], 0.75, [{ s: mu + 0.08 + 3.3, w: 3.4, z: 179.1, h: 5.45, head: 'round', fill: 'window', cols: 2, rows: 3, sill: true, recess: 0.45 }]);
+      // four large framed panels hang here; only the frames are drawn, not the paintings
+      B.with({ layer: 'detail', conf: 'B' }, () => { const fr = (a: V2, b: V2, x: number, w: number, z0: number, z1: number) => { const o = Builder.head({ s: x, w, z: z0, h: z1 - z0, fill: 'none' }), i = Builder.head({ s: x, w: w - 0.2, z: z0 + 0.1, h: z1 - z0 - 0.2, fill: 'none' }); B.profile(a, b, o, [i], 0, 0.07, { mat: 'wood' }); B.profile(a, b, i, [], 0, 0.03, { mat: 'inner' }); };
+        fr([4, -11.7], [4, 2.55], 9.15, 3.5, 182.95, 184.95); fr([-2.45, 2.55], [-2.45, -11.7], 5.1, 3.5, 182.95, 184.95); fr([4, 2.55], [-2.45, 2.55], 4.05, 2.7, 184.15, 185.4); });
       B.wall([-3.3, V1], [-3.3, -12.5], z, 184.72, 0.85, [{ s: V1 + 9.75, w: 1.9, z: F.low, h: 2.35, fill: 'door' }, { s: V1 - 1.45, w: 1.5, z: F.up, h: 2.9, head: 'round', fill: 'none' }, { s: V1 - 1.5, w: 1.6, z: F.low, h: 2.2, fill: 'none' }]);
       B.wall([4.75, -12.5], [4.75, V1], z, 184.72, 0.75, [{ s: -9.4 + 12.5, w: 1.15, z: F.low, h: 2.15, fill: 'none' }, { s: 1.45 + 12.5, w: 1.5, z: F.up, h: 2.9, head: 'round', fill: 'none' }, { s: 1.5 + 12.5, w: 1.6, z: F.low, h: 2.2, fill: 'none' }]);
       B.box(-3.3, V0, -2.45, V1 - 0.1, 184.72, 187.9); B.box(4, V0, 4.75, V1 - 0.1, 184.72, 187.9);
@@ -170,13 +184,17 @@ export function campus(ter: Terrain): Campus {
       for (const [a, b] of [[[-2.45, -6.75], [-2.45, 2.55]], [[4, 2.55], [4, -6.75]]] as [V2, V2][]) { const L2 = 9.3; B.profile(a, b, [[0, 185.1], [L2, 185.1], [L2, 185.35], [0, 185.35]], [], 0, 0.16, { layer: 'detail', mat: 'inner' }); }
       slab(-2.45, -0.02, 4, 2.6, F.up, 0.26); slab(-2.45, -3.15, 4, -1.5, F.mid, 0.26);
       // central parapet at the head of the stair
-      B.box(-0.9, -1.35, 2.25, 0.05, F.mid, 182.5, { layer: 'stairs', mat: 'inner', id: 'lobbystair' });
+      B.with({ layer: 'stairs', mat: 'inner', id: 'lobbystair' }, () => { const lo = 182.05, hi = 182.5, z = (_u: number, v: number) => lo + ((hi - lo) * (v + 1.35)) / 1.4, cap = { layer: 'detail' as const, mat: 'wood' as const };
+        B.box(-0.9, -1.35, 2.25, -1.15, F.mid, lo); B.box(-0.9, -0.15, 2.25, 0.05, F.mid, hi); for (const u of [-0.9, 2.05]) { B.box(u, -1.15, u + 0.2, -0.15, F.mid, z); B.box(u - 0.05, -1.3, u + 0.25, 0, z, (a, v) => z(a, v) + 0.08, cap); } B.box(-0.7, -1.15, 2.05, -0.15, F.mid - 0.1, F.mid + 0.02);
+        B.box(-0.98, -1.41, 2.33, -1.09, lo, lo + 0.08, cap); B.box(-0.98, -0.21, 2.33, 0.11, hi, hi + 0.08, cap); });
+      B.box(-2.45, 2.55, 4, 2.75, 187.4, 188.15, { mat: 'inner' });
       for (const [a, b] of [[-2.45, -0.85], [2.3, 4]]) { B.flight([(a + b) / 2, -1.5], [(a + b) / 2, -0.02], F.mid, F.up, b - a, { id: 'lobbystair', mat: 'floor' }, F.mid - 0.26); B.box(a, -3.3, b, -3.12, F.mid - 0.3, F.mid + 0.95, { layer: 'stairs', mat: 'inner', id: 'lobbystair' }); }
     });
     B.with({ lv: 'L1', id: 'lobbystair' }, () => {
       slab(-2.6, -11.9, 4.1, 2.6, F.low, 0.3, [], { id: 'entrance' });
       B.flight([mu, -8.4], [mu, -3.12], F.low, F.mid, 2.65, { mat: 'floor' }, F.low); const s = (v: number) => F.low + ((v + 8.4) / 5.28) * (F.mid - F.low);
-      for (const u of [-0.88, 2.07]) { B.box(u, -8.4, u + 0.26, -3.12, F.low, (_u, v) => s(v) + 0.98, { layer: 'stairs', mat: 'inner' }); B.box(u - 0.05, -8.85, u + 0.31, -8.4, F.low, F.low + 1.15, { layer: 'stairs', mat: 'inner' }); }
+      for (const u of [-0.88, 2.07]) { B.box(u, -8.4, u + 0.26, -3.12, F.low, (_u, v) => s(v) + 0.98, { layer: 'stairs', mat: 'inner' }); B.box(u - 0.05, -8.85, u + 0.31, -8.4, F.low, F.low + 1.15, { layer: 'stairs', mat: 'inner' }); B.box(u - 0.07, -8.4, u + 0.33, -3.12, (_u, v) => s(v) + 0.98, (_u, v) => s(v) + 1.07, { layer: 'detail', mat: 'wood' }); B.box(u - 0.09, -8.89, u + 0.35, -8.36, F.low + 1.15, F.low + 1.23, { layer: 'detail', mat: 'wood' }); }
+      for (const [a, b] of [[-2.45, -0.85], [2.3, 4]]) B.box(a, -3.36, b, -3.06, F.mid + 0.95, F.mid + 1.03, { layer: 'detail', mat: 'wood', lv: 'L2' });
       part([-2.45, -3.2], [-0.8, -3.2], F.low, F.mid - 0.27); part([2.2, -3.2], [4, -3.2], F.low, F.mid - 0.27);
     });
     B.with({ lv: 'R' }, () => gable(-3.75, -12.0, 5.2, V0 + 0.05, 'v', mu, 186.55, 184.62, 0.2));
@@ -192,7 +210,7 @@ export function campus(ter: Terrain): Campus {
 
   /* ================= CARACOL TOWER ================= */
   const cu0 = 20.4, cu1 = 30.7, cv0 = -9.6, cv1 = 1.1, cth = 0.7, cc: V2 = [25.55, -4.25], eh = 1.3;
-  const tri = (c: number, z: number): Op[] => [[-2, 1.4, 4.45], [0, 1.7, 4.75], [2, 1.4, 4.45]].map(([d, w, h]) => ({ at: c + d, w, z, h, head: 'round', fill: 'window', cols: 2, rows: 6, recess: 0.4 }));
+  const tri = (c: number, z: number): Op[] => [[-2, 1.4, 4.45], [0, 1.7, 4.75], [2, 1.4, 4.45]].map(([d, w, h]) => ({ at: c + d, w, z, h, head: 'round', fill: 'window', cols: 2, rows: 6, fan: 6, recess: 0.4 }));
   const step = (L: number): V2[] => { const k = L / 10.4; return [[0, 201.2], [2 * k, 201.2], [2 * k, 200.82], [4.2 * k, 200.82], [4.2 * k, 200.45], [6.3 * k, 200.45], [6.3 * k, 200.82], [8.4 * k, 200.82], [8.4 * k, 201.2], [L, 201.2]]; };
   const st: [string, number, number, Sides, 'S' | 'E' | 'N' | 'W' | null][] = [
     ['C1', F.c1, F.c2, {}, null],
@@ -228,9 +246,21 @@ export function campus(ter: Terrain): Campus {
     }));
     // steps down from the halls
     B.with({ lv: 'L1' }, () => { B.box(21.1, -1.45, 22.8, 0.4, F.c4, F.low, { layer: 'stairs', mat: 'floor' }); B.flight([21.95, -3.6], [21.95, -1.45], F.c4, F.low, 1.7, { mat: 'floor' }, F.c4); });
-    B.with({ lv: 'L2' }, () => B.flight([22.3, -4], [21.1, -4], F.c5, F.up, 1.7, { mat: 'floor' }, F.c5));
+    // main level: three steps down from the hall, cases built against three walls and a gallery above them (2026 scan)
+    B.with({ lv: 'L2' }, () => { const a = cu0 + cth, b = cu1 - cth, p = cv0 + cth, d = cv1 - cth, g = 183.55, w = 1.05, n = 3, r = (F.up - F.c5) / n;
+      for (let i = 0; i < n; i++) B.prism(i ? [[a, -4.85], [a + 1.2 - i * 0.36, -4.85], [a + 1.2 - i * 0.36, -3.15], [a, -3.15]] : [[a, -5.1], [a + 1, -5.1], [a + 1.2, -4.98], [a + 1.28, -4.75], [a + 1.28, -3.25], [a + 1.2, -3.02], [a + 1, -2.9], [a, -2.9]], F.c5, F.c5 + r * (i + 1), { layer: 'stairs', mat: 'floor' });
+      B.with({ id: 'catwalk', conf: 'B' }, () => {
+        slab(a, p, b, p + w, g, 0.14); slab(a, d - w, b, d, g, 0.14); slab(b - w, p + w, b, d - w, g, 0.14);
+        rail([a + 1, p + w], [b - w, p + w], g); rail([b - w, p + w], [b - w, d - w], g); rail([b - w, d - w], [a + 1, d - w], g);
+        for (const [v0, v1] of [[-5.35, p + w], [-2.65, d - w]]) { const m = 11, dir = Math.sign(v1 - v0), run = Math.abs(v1 - v0) / m, rise = (g - F.c5) / m; for (let i = 0; i < m; i++) B.box(a + 0.1, v0 + dir * run * i, a + 0.85, v0 + dir * (run * i + Math.max(0.23, run)), F.c5 + rise * (i + 1) - 0.05, F.c5 + rise * (i + 1), { layer: 'stairs', mat: 'metal' }); for (const u of [a + 0.06, a + 0.85]) { const z = (_u: number, v: number) => F.c5 + ((v - v0) / (v1 - v0)) * (g - F.c5); B.box(u, v0, u + 0.05, v1, (q, v) => Math.max(F.c5, z(q, v) - 0.12), (q, v) => z(q, v) + 0.16, { layer: 'stairs', mat: 'metal' }); B.box(u, v0, u + 0.04, v1, (q, v) => z(q, v) + 0.92, (q, v) => z(q, v) + 0.97, { layer: 'detail', mat: 'metal' }); } }
+        const front = (s: V2, e: V2) => { const L = Math.hypot(e[0] - s[0], e[1] - s[1]), k = 2, q = L / k; B.wall(s, e, F.c5, g - 0.14, 0.08, Array.from({ length: k }, (_, i): Opening => ({ s: q * (i + 0.5), w: q - 0.24, z: F.c5 + 0.36, h: 1.75, fill: 'window', cols: 2, rows: 1, recess: 0.02 })), { layer: 'partitions', mat: 'inner' }); };
+        front([b - 0.8, p + 0.8], [a + 1.6, p + 0.8]); front([b - 0.8, d - 0.8], [b - 0.8, p + 0.8]); front([a + 1.6, d - 0.8], [b - 0.8, d - 0.8]); for (const [v0, v1] of [[p, p + 0.8], [d - 0.8, d]]) B.box(a + 1.52, v0, a + 1.6, v1, F.c5, g - 0.14, { layer: 'partitions', mat: 'inner' });
+      });
+    });
     // gallery walks round the walls
     for (const [lv, z] of [['M1', 189.35], ['M2', 195.35]] as [string, number][]) B.with({ lv, conf: 'C', id: 'catwalk' }, () => { const a = cu0 + cth, b = cu1 - cth, c = cv0 + cth, d = cv1 - cth, w = 0.9; slab(a, c, b, d, z, 0.1, [[a + w, c + w, b - w, d - w]], { mat: 'metal' }); for (const [p, q] of [[[a + w, c + w], [b - w, c + w]], [[b - w, c + w], [b - w, d - w]], [[b - w, d - w], [a + w, d - w]], [[a + w, d - w], [a + w, c + w]]] as [V2, V2][]) rail(p, q, z); });
+    B.with({ lv: 'M2', id: 'catwalk', conf: 'B' }, () => { const a = cu0 + cth + 0.9, b = cu1 - cth - 0.9, p = cv0 + cth + 0.9, d = cv1 - cth - 0.9, z = 195.35; for (const [u0, v0, u1, v1] of [[a, p, b, p + 0.07], [a, d - 0.07, b, d], [a, p, a + 0.07, d], [b - 0.07, p, b, d]]) for (const [z0, z1] of [[z - 0.24, z + 0.05], [z + 0.92, z + 1.06]]) B.box(u0, v0, u1, v1, z0, z1, { layer: 'detail', mat: 'wood' });
+      const n = 15, v0 = -7.1, v1 = -3.6; for (let i = 0; i < n; i++) { const v = v0 + ((v1 - v0) * i) / n; B.box(a + 0.02, v, a + 0.8, v + 0.25, F.c7 + ((z - F.c7) * (i + 1)) / n - 0.05, F.c7 + ((z - F.c7) * (i + 1)) / n, { layer: 'stairs', mat: 'metal' }); } for (const u of [a - 0.02, a + 0.8]) B.box(u, v0, u + 0.05, v1, (_u, v) => Math.max(F.c7, F.c7 + ((v - v0) / (v1 - v0)) * (z - F.c7) - 0.12), (_u, v) => F.c7 + ((v - v0) / (v1 - v0)) * (z - F.c7) + 0.16, { layer: 'stairs', mat: 'metal' }); });
     // roof, parapet lining and the lifted skylight over the stair
     B.with({ lv: 'R' }, () => { slab(cu0 + 0.6, cv0 + 0.6, cu1 - 0.6, cv1 - 0.6, F.roof, 0.25, [[cc[0] - eh, cc[1] - eh, cc[0] + eh, cc[1] + eh]], { layer: 'roofs', mat: 'concrete' }); const k = eh + 0.2; shell(cc[0] - k, cc[1] - k, cc[0] + k, cc[1] + k, F.roof, 201.05, 0.2, {}, { layer: 'roofs' }); B.box(cc[0] - k, cc[1] - k, cc[0] + k, cc[1] + k, 201.2, 201.25, { layer: 'glass', mat: 'glass' }); shell(cc[0] - k - 0.08, cc[1] - k - 0.08, cc[0] + k + 0.08, cc[1] + k + 0.08, 201.05, 201.32, 0.12, {}, { layer: 'roofs', mat: 'metal' }); });
     // corbelled balconies with cast relief, south and east

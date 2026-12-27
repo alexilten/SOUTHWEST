@@ -18,6 +18,8 @@ export interface Opening {
   head?: 'flat' | 'round' | 'seg';
   fill?: 'window' | 'door' | 'grille' | 'none';
   cols?: number; rows?: number; recess?: number; sill?: boolean;
+  /** number of panes fanned round a semicircular head */
+  fan?: number;
 }
 
 const clean = (g: THREE.BufferGeometry) => {
@@ -137,9 +139,16 @@ export class Builder {
     }
     const cols = o.cols ?? Math.max(1, Math.round(o.w / 0.55)), rows = o.rows ?? Math.max(1, Math.round(o.h / 0.7)), m = o.fill === 'grille' ? 0.025 : 0.035;
     const topAt = (s: number) => { if (o.head !== 'round') return top - f; const r = o.w / 2 - f, x = s - o.s; return top - f - r + Math.sqrt(Math.max(0, r * r - x * x)); };
-    for (let i = 1; i < cols; i++) { const s = o.s - o.w / 2 + (o.w * i) / cols; this.profile(a, b, [[s - m / 2, o.z + f * 0.5], [s + m / 2, o.z + f * 0.5], [s + m / 2, topAt(s)], [s - m / 2, topAt(s)]], [], d0 + 0.01, d1 - 0.01, { layer: 'detail', mat: o.fill === 'grille' ? 'metal' : 'wood' }); }
+    const spring = o.z + o.h - o.w / 2, bars = { layer: 'detail' as const, mat: (o.fill === 'grille' ? 'metal' : 'wood') as Mat };
+    if (o.fan) { // a semicircular hub with bars running out to the arch, above a transom
+      const R = o.w / 2 - f * 0.6, hub = R * 0.34, arc = (r: number): V2[] => Array.from({ length: 13 }, (_, i) => { const w = (i / 12) * Math.PI; return [o.s + Math.cos(w) * r, spring + Math.sin(w) * r]; });
+      this.profile(a, b, [[o.s - R, spring - 0.05], [o.s + R, spring - 0.05], [o.s + R, spring + 0.03], [o.s - R, spring + 0.03]], [], d0, d1, bars); this.profile(a, b, [...arc(hub), ...arc(hub - 0.04).reverse()], [], d0 + 0.01, d1 - 0.01, bars);
+      for (let i = 1; i < o.fan; i++) { const w = (i / o.fan) * Math.PI, c = Math.cos(w), q = Math.sin(w), h = m / 2; this.profile(a, b, [[o.s + c * hub + q * h, spring + q * hub - c * h], [o.s + c * R + q * h, spring + q * R - c * h], [o.s + c * R - q * h, spring + q * R + c * h], [o.s + c * hub - q * h, spring + q * hub + c * h]], [], d0 + 0.01, d1 - 0.01, bars); }
+    }
+    const cap = (s: number) => (o.fan ? spring : topAt(s));
+    for (let i = 1; i < cols; i++) { const s = o.s - o.w / 2 + (o.w * i) / cols; this.profile(a, b, [[s - m / 2, o.z + f * 0.5], [s + m / 2, o.z + f * 0.5], [s + m / 2, cap(s)], [s - m / 2, cap(s)]], [], d0 + 0.01, d1 - 0.01, { layer: 'detail', mat: o.fill === 'grille' ? 'metal' : 'wood' }); }
     for (let j = 1; j < rows; j++) {
-      const z = o.z + (o.h * j) / rows; let hw = o.w / 2 - f * 0.5; const r = o.w / 2 - f, c = top - f - r;
+      const z = o.z + ((o.fan ? o.h - o.w / 2 : o.h) * j) / rows; let hw = o.w / 2 - f * 0.5; const r = o.w / 2 - f, c = top - f - r;
       if (o.head === 'round' && z > c) hw = Math.sqrt(Math.max(0, r * r - (z - c) ** 2)); if (hw < 0.08) continue;
       this.profile(a, b, [[o.s - hw, z - m / 2], [o.s + hw, z - m / 2], [o.s + hw, z + m / 2], [o.s - hw, z + m / 2]], [], d0 + 0.01, d1 - 0.01, { layer: 'detail', mat: o.fill === 'grille' ? 'metal' : 'wood' });
     }
