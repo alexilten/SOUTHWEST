@@ -10,7 +10,9 @@ export interface Edge { a: number; b: number; n: number[] }
 export function weld(geo: THREE.BufferGeometry, m?: THREE.Matrix4, tol = 1e4): Solid {
   const p = geo.attributes.position, ix = geo.index, n = ix ? ix.count : p.count, map = new Map<string, number>(), v: number[] = [], t: number[] = [], q = new THREE.Vector3();
   const seen = new Int32Array(p.count).fill(-1);
-  const id = (i: number) => { if (seen[i] >= 0) return seen[i]; q.fromBufferAttribute(p, i); if (m) q.applyMatrix4(m); const k = `${Math.round(q.x * tol)},${Math.round(q.y * tol)},${Math.round(q.z * tol)}`; let j = map.get(k); if (j === undefined) { j = v.length / 3; v.push(q.x, q.y, q.z); map.set(k, j); } return (seen[i] = j); };
+  // a point that rounds just across the line from its twin
+  const close = (w: THREE.Vector3, k: number[]) => { const o = [w.x, w.y, w.z].map((x, i) => { const f = x * tol - k[i]; return Math.abs(f) > 0.25 ? [0, Math.sign(f)] : [0]; }); for (const a of o[0]) for (const b of o[1]) for (const c of o[2]) if (a || b || c) { const j = map.get([k[0] + a, k[1] + b, k[2] + c].join()); if (j !== undefined) return j; } return undefined; };
+  const id = (i: number) => { if (seen[i] >= 0) return seen[i]; q.fromBufferAttribute(p, i); if (m) q.applyMatrix4(m); const k = [q.x, q.y, q.z].map((x) => Math.round(x * tol)), key = k.join(); let j = map.get(key) ?? close(q, k); if (j === undefined) { j = v.length / 3; v.push(q.x, q.y, q.z); map.set(key, j); } return (seen[i] = j); };
   for (let i = 0; i < n; i += 3) { const a = id(ix ? ix.getX(i) : i), b = id(ix ? ix.getX(i + 1) : i + 1), c = id(ix ? ix.getX(i + 2) : i + 2); if (a !== b && b !== c && c !== a) t.push(a, b, c); }
   return { v, t };
 }

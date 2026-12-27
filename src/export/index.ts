@@ -15,9 +15,9 @@ export interface Out { name: string; type: string; data: Uint8Array }
 const TYPE: Record<string, string> = { '3dm': 'model/vnd.3dm', dwg: 'image/vnd.dwg', dxf: 'image/vnd.dxf', glb: 'model/gltf-binary', stl: 'model/stl', pdf: 'application/pdf', svg: 'image/svg+xml', zip: 'application/zip', png: 'image/png' };
 const file = (name: string, ext: string, data: Uint8Array): Out => ({ name: `${name}.${ext}`, type: TYPE[ext], data });
 
-export async function exportModel(e: Engine, format: ModelFormat, o: ModelOptions, step: Step = () => {}): Promise<Out> {
+export async function exportModel(e: Engine, format: ModelFormat, o: ModelOptions & { mesh?: boolean }, step: Step = () => {}): Promise<Out> {
   const s = useStore.getState(), u: Units = s.units, m = await model(e, s, { ...o, coarse: format === 'dwg' || format === 'dxf' }, step), name = `southwest-museum${o.shown ? '-as-shown' : ''}`; step(0.62); await new Promise((r) => setTimeout(r, 30));
-  if (format === '3dm') return file(name, '3dm', await (await import('./rhino')).modelToRhino(m, u, step));
+  if (format === '3dm') return file(name, '3dm', await (await import('./rhino')).modelToRhino(m, u, !o.mesh, step));
   if (format === 'dwg' || format === 'dxf') return file(name, format, (await import('./cad')).modelToCad(m, u, format));
   if (format === 'obj') return file(`${name}-obj`, 'zip', obj(m, u, name));
   if (format === 'stl') return file(name, 'stl', stl(m, u));
@@ -60,9 +60,16 @@ export async function exportImages(e: Engine, ids: (string | null)[], step: Step
   return ids.length === 1 ? file(one, 'png', all[`${one}.png`]) : file('southwest-images', 'zip', zipSync(all, { level: 0 }));
 }
 /** hand the file to the browser, or to the page that hosts the app */
-export async function save(f: Out) {
-  const host = (window as unknown as { claude?: { use?: (n: string) => Promise<{ save(o: { filename: string; data: Blob }): Promise<unknown> }> } }).claude, data = new Blob([f.data as BlobPart], { type: f.type });
-  if (host?.use) { try { await (await host.use('downloads')).save({ filename: f.name, data }); return; } catch (x) { if ((x as Error).name === 'AbortError') return; console.warn(x); } }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+/** Types the claude.ai page host lets a page save as they are. Anything else goes in a zip. */
+const HOSTED = ['pdf', 'svg', 'png', 'stl', 'zip'];
+/** Returns what was saved, or null when the person said no. */
+export async function save(f: Out): Promise<{ name: string; size: number } | null> {
+  const host = (window as unknown as { claude?: { use?: (n: string) => Promise<{ save(o: { filename: string; data: Blob }): Promise<unknown> } | null> } }).claude;
+  if (host?.use) {
+    const d = await host.use('downloads'), ext = f.name.slice(f.name.lastIndexOf('.') + 1); if (!d) throw new Error('This page cannot save files here. Open it in a browser and sign in.');
+    if (!HOSTED.includes(ext)) f = file(f.name.replace(/\.(\w+)$/, '-$1'), 'zip', zipSync({ [f.name]: f.data }, { level: 4 }));
+    try { await d.save({ filename: f.name, data: new Blob([f.data as BlobPart], { type: f.type }) }); } catch (x) { if ((x as { code?: string }).code === 'declined') return null; throw x; }
+  } else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.data as BlobPart], { type: f.type })); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
+  return { name: f.name, size: f.data.length };
 }
 export { draw, join, pdf, shotOf, svg };

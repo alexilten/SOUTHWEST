@@ -14,7 +14,7 @@ White competition model. Background `#F5F5F3`, architecture `#FAF9F6`, ground `#
 | `src/terrain`, `src/landscape` | Survey ground, neighbors, streets, planting. |
 | `src/engine/Engine.ts` | Rendering, section cuts with solid caps, walking, picking. `post.ts` accumulates sun and sky light while the view is still. |
 | `src/cameras/rig.ts` | One rig that runs from perspective to parallel projection by dolly zoom. |
-| `src/export` | Everything the Export panel does. `drawing.ts` makes hidden-line drawings; `model.ts` makes the polygon model; `rhino.ts`, `cad.ts`, `paper.ts` write files. |
+| `src/export` | Everything the Export panel does. `drawing.ts` makes hidden-line drawings; `model.ts` makes the polygon model; `surfaces.ts` turns facets back into whole faces and arcs, `nurbs.ts` writes those as Rhino polysurfaces; `rhino.ts`, `cad.ts`, `paper.ts` write files. On claude.ai, `save()` zips types the host will not save. |
 | `src/interface` | React panels. `src/store.ts` holds the state. |
 | `src/data/places.ts`, `research.ts` | Views, eye-level points, labels; sources, facts and confidence notes. |
 | `scripts` | Python that rebuilds `public/data` from the public surveys. |

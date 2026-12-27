@@ -1,10 +1,14 @@
 /** Rhino 9 files, written with McNeel's openNURBS library. */
 import type { RhinoModule } from 'rhino3dm';
 import wasm from 'rhino3dm/rhino3dm.wasm?url';
+import { BufferAttribute, BufferGeometry } from 'three';
 import { DATUM, type V2 } from '../data/frame';
 import { VIEWS } from '../data/places';
 import type { Drawing, Step } from './drawing';
+import { weld } from './geometry';
 import { crease, material, type Model } from './model';
+import { brep } from './nurbs';
+import { shells } from './surfaces';
 import { BASIS, FILL, LAYERS, PLACE, per, type Units } from './sheet';
 
 let lib: Promise<RhinoModule> | null = null;
@@ -21,12 +25,18 @@ async function start(u: Units) {
 }
 const finish = (r: RhinoModule, doc: InstanceType<RhinoModule['File3dm']>) => { const o = new r.File3dmWriteOptions(); o.version = 9; const b = doc.toByteArray(o); free(doc); return b; };
 
-export async function modelToRhino(m: Model, u: Units, step: Step = () => {}): Promise<Uint8Array> {
+/** With `solids`, everything built is written as NURBS polysurfaces. The ground and the trees are always meshes. */
+export async function modelToRhino(m: Model, u: Units, solids: boolean, step: Step = () => {}): Promise<Uint8Array> {
   const { r, doc, layer } = await start(u), k = per(u), mats = new Map<string, number>(); doc.strings.setString('Coordinates', `X east, Y north, Z elevation (NAVD88). Local origin is UTM zone 11N 388773 E, 3773945 N.`);
   const mat = (id: string) => { if (!mats.has(id)) { const q = material(id), x = new r.Material(); x.name = q.name; x.diffuseColor = rgba(q.rgb); x.transparency = q.a ? 1 - q.a : 0; mats.set(id, doc.materials.addMaterial(x)); } return mats.get(id)!; };
+  const mesh = (v: number[], f: number[][]) => { const g = new r.Mesh(), V = g.vertices, F = g.faces; V.useDoublePrecisionVertices = true; for (let j = 0; j < v.length; j += 3) V.add(v[j] * k, v[j + 1] * k, v[j + 2] * k); for (const q of f) if (q.length === 4) F.addFace(q[0], q[1], q[2], q[3]); else F.addFace(q[0], q[1], q[2]); g.normals.computeNormals(); g.compact(); return g; };
   let i = 0; for (const p of m.pieces) {
-    const { v, f } = p.hard ? crease(p) : p, g = new r.Mesh(), V = g.vertices, F = g.faces; V.useDoublePrecisionVertices = true; for (let j = 0; j < v.length; j += 3) V.add(v[j] * k, v[j + 1] * k, v[j + 2] * k); for (const q of f) if (q.length === 4) F.addFace(q[0], q[1], q[2], q[3]); else F.addFace(q[0], q[1], q[2]); g.normals.computeNormals(); g.compact();
-    const a = new r.ObjectAttributes(); a.layerIndex = layer(p.path, p.mat === 'cut' ? [40, 40, 40] : [120, 118, 112]); a.name = p.name; a.materialIndex = mat(p.mat); a.materialSource = r.ObjectMaterialSource.MaterialFromObject; for (const [x, y] of Object.entries(p.info)) a.setUserString(x, y); doc.objects.addMesh(g, a); free(a); free(g); if (++i % 20 === 0) { step(0.6 + (0.3 * i) / m.pieces.length); await new Promise((q) => setTimeout(q, 0)); }
+    const a = new r.ObjectAttributes(); a.layerIndex = layer(p.path, p.mat === 'cut' ? [40, 40, 40] : [120, 118, 112]); a.name = p.name; a.materialIndex = mat(p.mat); a.materialSource = r.ObjectMaterialSource.MaterialFromObject; for (const [x, y] of Object.entries(p.info)) a.setUserString(x, y);
+    if (solids && p.hard) {
+      const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float64Array(p.v), 3)); g.setIndex(p.f.flatMap((q) => (q.length === 4 ? [q[0], q[1], q[2], q[0], q[2], q[3]] : q))); const w = weld(g), f: number[][] = []; for (let j = 0; j < w.t.length; j += 3) f.push(w.t.slice(j, j + 3));
+      for (const s of shells(w.v, f)) { let b = brep(r, s, k, (u === 'ft' ? 0.001 : 0.0005)); if (!b) { const t = mesh(s.v.flat(), s.tris); b = r.Brep.createFromMesh(t, true); if (!b?.isValid) { doc.objects.addMesh(t, a); free(b); b = null; } free(t); } if (b) { doc.objects.addBrep(b, a); free(b); } }
+    } else { const { v, f } = p.hard ? crease(p) : p, g = mesh(v, f); doc.objects.addMesh(g, a); free(g); }
+    free(a); if (++i % (solids ? 6 : 20) === 0) { step(0.6 + (0.3 * i) / m.pieces.length); await new Promise((q) => setTimeout(q, 0)); }
   }
   for (const c of m.curves) { const a = new r.ObjectAttributes(); a.layerIndex = layer(c.path, LAYERS['C-TOPO'].rgb, c.path[1] === 'Index contours' ? 0.18 : 0.09); a.name = c.name; const l = new r.Polyline(0); for (const q of c.p) l.add(q[0] * k, q[1] * k, q[2] * k); doc.objects.addPolyline(l as never, a); free(l); free(a); }
   const R = Math.PI / 180; for (const id of ['hero', 'aerial', 'facade', 'tower', 'court', 'axon', 'south', 'east', 'north', 'west', 'site']) {
