@@ -98,7 +98,7 @@ export class Engine {
     for (const l of [...LABELS, ...this.site.names.map(([t, x, y]) => ({ t, kind: 'street', w: [x, this.ter.at(x, -y) + 1, -y] }) as Label)]) { const el = document.createElement('div'); el.className = 'label ' + l.kind; el.textContent = l.t; if (l.sub) { const s = document.createElement('span'); s.textContent = l.sub; el.appendChild(s); } this.ui.appendChild(el); this.labels.push({ l, el }); }
   }
   collider() {
-    const geos = this.camp.parts.filter((p) => p.layer !== 'glass' && p.id !== 'ribs' && !(p.layer === 'detail' && p.mat === 'wood')).map((p) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', p.geo.attributes.position); return g; });
+    const geos = this.camp.parts.filter((p) => p.id !== 'ribs' && !(p.layer === 'detail' && p.mat === 'wood')).map((p) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', p.geo.attributes.position); return g; });
     const t = this.ter.geometry(1).toNonIndexed(), a = t.attributes.position.array, keep: number[] = [];
     for (let i = 0; i < a.length; i += 9) { let hit = false; for (let k = 0; k < 9 && !hit; k += 3) hit = inVoid(this.camp.voids, a[i + k], a[i + k + 1], a[i + k + 2], 0.05); if (!hit) for (let k = 0; k < 9; k++) keep.push(a[i + k]); }
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3)); geos.push(tg);
@@ -276,7 +276,7 @@ export class Engine {
       if (s.walking) { if (h && h.face && h.face.normal.y > 0.7 && this.walker) this.walker.goto = h.point.clone(); return; }
       if (s.tool === 'measure') { if (h) useStore.setState({ measure: !s.measure.a || s.measure.b ? { a: h.point.toArray(), b: null } : { a: s.measure.a, b: h.point.toArray() } }); return; }
       if (dbl) { if (h) { if (h.part && s.tool === 'inspect') this.frame(h.part.id); else this.focus(h.point, Math.max(9, this.rig.goal.h * 0.45)); } return; }
-      if (s.tool === 'inspect') useStore.setState({ pick: h?.part?.id ?? null });
+      if (s.tool === 'inspect') useStore.setState({ pick: h?.part ? (h.part.id === 'ribs' ? h.part.b : h.part.id) : null });
     };
     L(el, 'pointerup', up); L(el, 'pointercancel', up); L(el, 'pointerleave', () => { if (useStore.getState().hoverOrb) useStore.setState({ hoverOrb: null }); });
     L(el, 'wheel', (e: WheelEvent) => { e.preventDefault(); const s = useStore.getState(); if (s.walking || this.fly) return; const p = xy(e), k = Math.exp(THREE.MathUtils.clamp(e.deltaY * (e.deltaMode ? 18 : 1), -160, 160) * (e.ctrlKey ? 0.009 : 0.0016)); if (!this.wheelHit || now() - this.wheelAt > 250) this.wheelHit = this.hit(p.x, p.y)?.point ?? null; this.wheelAt = now(); this.rig.zoom(k, this.wheelHit); }, { passive: false });
