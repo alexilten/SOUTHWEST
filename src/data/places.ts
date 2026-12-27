@@ -4,7 +4,7 @@ import type { Section } from '../store';
 import { AXIS, FL, TUNNEL, TUNNEL_LENGTH } from '../architecture/campus';
 import { W, type V3 } from './frame';
 
-export interface View { name: string; pose: Pose; section?: Section; cut?: number; level?: string; explode?: number; wide?: boolean; keep?: boolean; bare?: boolean; circ?: boolean; trees?: boolean; roofs?: boolean }
+export interface View { name: string; pose: Pose; section?: Section; cut?: number; level?: string; explode?: number; wide?: boolean; keep?: boolean; bare?: boolean; circ?: boolean; trees?: boolean; roofs?: boolean; /** width to height that has to stay in view */ fit?: number }
 export interface Orb { id: string; name: string; at: V3; look: number; pitch?: number; concept?: string }
 export interface Label { t: string; kind: 'building' | 'room' | 'level' | 'street'; at?: V3; w?: V3; lv?: string; sub?: string; lift?: number }
 
@@ -30,7 +30,7 @@ export const VIEWS: Record<string, View> = {
   east: { name: 'East', pose: { t: W(0, 16, 184), az: E, el: 0, h: 50, fov: O }, keep: true, bare: true, trees: false },
   north: { name: 'North', section: cut(121.4, W(0, 32, 0), true), pose: { t: W(0, 0, 187), az: N, el: 0, h: 50, fov: O }, keep: true, bare: true, trees: false },
   west: { name: 'West', section: cut(31.4, W(-32.5, 0, 0)), pose: { t: W(0, 14, 187), az: WW, el: 0, h: 50, fov: O }, keep: true, bare: true, trees: false },
-  arrivalSection: { name: 'Street to tower', pose: { t: mid(0.585, 172), az: 90 - th + 90, el: 0, h: 84, fov: O }, section: cut(th + 90, A0), keep: true, bare: true, trees: false },
+  arrivalSection: { name: 'Street to tower', pose: { t: mid(0.585, 172), az: 90 - th + 90, el: 0, h: 84, fov: O }, section: cut(th + 90, A0), fit: 1.8, keep: true, bare: true, trees: false },
   long: { name: 'Long section', pose: { t: W(0, -2, 183), az: S, el: 0, h: 48, fov: O }, section: cut(31.4 + 90, W(0, -3.5, 0)), keep: true, bare: true, trees: false },
   cross: { name: 'Cross section', pose: { t: W(0.7, 14.5, 181), az: E, el: 0, h: 50, fov: O }, section: cut(31.4, W(0.72, 0, 0), true), keep: true, bare: true, trees: false },
   relief: { name: 'Cut through the hill', pose: { t: mid(0.6, 168), az: 90 - th + 125, el: 24, h: 88, fov: 26 }, section: cut(th + 90, A0), trees: false },

@@ -5,7 +5,7 @@ import type { V2 } from '../data/frame';
 import type { Engine } from '../engine/Engine';
 import { useStore } from '../store';
 import { draw, shotOf, type Drawing, type Step } from './drawing';
-import { material, model, type Model, type ModelOptions } from './model';
+import { crease, material, model, type Model, type ModelOptions } from './model';
 import { join, pdf, svg } from './paper';
 import { per, slug, type Units } from './sheet';
 
@@ -34,7 +34,7 @@ function stl(m: Model, u: Units) {
   return b;
 }
 async function glb(m: Model) { // glTF is always metres with Y up
-  const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js'), root = new THREE.Group(), mats = new Map<string, THREE.MeshStandardMaterial>(), { crease } = await import('./model'); root.name = 'Southwest Museum'; const groups = new Map<string, THREE.Object3D>(), at = (p: string[]): THREE.Object3D => { if (!p.length) return root; const k = p.join('/'); if (!groups.has(k)) { const g = new THREE.Group(); g.name = p[p.length - 1]; at(p.slice(0, -1)).add(g); groups.set(k, g); } return groups.get(k)!; };
+  const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js'), root = new THREE.Group(), mats = new Map<string, THREE.MeshStandardMaterial>(); root.name = 'Southwest Museum'; const groups = new Map<string, THREE.Object3D>(), at = (p: string[]): THREE.Object3D => { if (!p.length) return root; const k = p.join('/'); if (!groups.has(k)) { const g = new THREE.Group(); g.name = p[p.length - 1]; at(p.slice(0, -1)).add(g); groups.set(k, g); } return groups.get(k)!; };
   for (const p of m.pieces) { if (!mats.has(p.mat)) { const c = material(p.mat); mats.set(p.mat, new THREE.MeshStandardMaterial({ name: c.name, color: new THREE.Color(...(c.rgb.map((x) => x / 255) as [number, number, number])).convertSRGBToLinear(), roughness: 0.9, transparent: !!c.a, opacity: c.a ?? 1 })); } const { v, f } = p.hard ? crease(p) : p, P = new Float32Array(v.length); for (let i = 0; i < v.length; i += 3) { P[i] = v[i]; P[i + 1] = v[i + 2] - 175; P[i + 2] = -v[i + 1]; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(f.flatMap((q) => (q.length === 4 ? [q[0], q[1], q[2], q[0], q[2], q[3]] : q))); g.computeVertexNormals(); const x = new THREE.Mesh(g, mats.get(p.mat)); x.name = p.name; x.userData = p.info; at(p.path).add(x); }
   return new Uint8Array((await new GLTFExporter().parseAsync(root, { binary: true })) as ArrayBuffer);
 }
@@ -48,15 +48,15 @@ export async function exportDrawings(e: Engine, ids: (string | null)[], format: 
   return file(name, format, format === '3dm' ? await (await import('./rhino')).drawingsToRhino(set, u) : (await import('./cad')).drawingsToCad(set, u, format));
 }
 export async function exportImages(e: Engine, ids: (string | null)[], step: Step = () => {}, size = e.light ? 2560 : 3840, samples = e.light ? 20 : 48): Promise<Out> {
-  const before = useStore.getState(), keep = { view: before.view, ortho: before.ortho, section: before.section, cut: before.cut, level: before.level, explode: before.explode, layers: before.layers, tool: before.tool }, goal = structuredClone(e.rig.goal), cur = structuredClone(e.rig.cur), all: Record<string, Uint8Array> = {}, was = e.paused; e.paused = true;
+  const before = useStore.getState(), keep = { view: before.view, ortho: before.ortho, section: before.section, cut: before.cut, level: before.level, explode: before.explode, layers: before.layers, tool: before.tool }, goal = structuredClone(e.rig.goal), cur = structuredClone(e.rig.cur), fit = e.rig.fit, all: Record<string, Uint8Array> = {}, was = e.paused; e.paused = true;
   const max = Math.min(size, e.r.capabilities.maxTextureSize), here = e.w / e.h; let one = '';
   try {
     for (let i = 0; i < ids.length; i++) {
       const id = ids[i], a = id ? (e.w < e.h ? 4 / 3 : 16 / 10) : here, W = Math.round(a >= 1 ? max : max * a), H = Math.round(W / a);
-      if (id) e.go(id, 0.01); useStore.setState((q) => ({ layers: { ...q.layers, orbs: false } })); e.w = W; e.h = H; e.r.setPixelRatio(1); e.r.setSize(W, H, false); e.post.size(W, H); e.rig.aspect = a; e.rig.portrait = a < 1.25 ? Math.min(2.4, 1.25 / a) : 1; e.wcam.aspect = a; e.wcam.updateProjectionMatrix(); e.rig.apply(); e.settle(samples);
+      if (id) e.go(id, 0.01); useStore.setState((q) => ({ layers: { ...q.layers, orbs: false } })); e.w = W; e.h = H; e.r.setPixelRatio(1); e.r.setSize(W, H, false); e.post.size(W, H); e.rig.aspect = a; e.rig.portrait = e.rig.need(); e.wcam.aspect = a; e.wcam.updateProjectionMatrix(); e.rig.apply(); e.settle(samples);
       const b = await new Promise<Blob | null>((r) => e.r.domElement.toBlob(r, 'image/png')); if (!b) throw new Error('image too large'); one = `southwest-${slug(id ? shotOf(e, before, id).name : shotOf(e, before, null).name)}`; if (all[`${one}.png`]) one += `-${i + 1}`; all[`${one}.png`] = new Uint8Array(await b.arrayBuffer()); step((i + 1) / ids.length); await new Promise((r) => setTimeout(r, 0));
     }
-  } finally { useStore.setState(keep); e.rig.fly = null; Object.assign(e.rig.goal, goal); Object.assign(e.rig.cur, cur); e.w = e.h = 0; e.resize(); e.touch(4); e.paused = was; }
+  } finally { useStore.setState(keep); e.rig.fly = null; e.rig.fit = fit; Object.assign(e.rig.goal, goal); Object.assign(e.rig.cur, cur); e.w = e.h = 0; e.resize(); e.touch(4); e.paused = was; }
   return ids.length === 1 ? file(one, 'png', all[`${one}.png`]) : file('southwest-images', 'zip', zipSync(all, { level: 0 }));
 }
 /** hand the file to the browser, or to the page that hosts the app */

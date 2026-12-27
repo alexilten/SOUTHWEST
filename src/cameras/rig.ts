@@ -13,7 +13,9 @@ export class Rig {
   cur: Pose; goal: Pose; aspect = 1;
   fly: { from: Pose; to: Pose; t: number; dur: number; done?: () => void } | null = null;
   ground: (x: number, z: number) => number = () => -100;
-  portrait = 1;
+  portrait = 1; fit = 1.25;
+  /** how much further back a narrow screen has to stand to see what a wide one sees */
+  need() { return this.aspect < this.fit ? Math.min(3.4, this.fit / this.aspect) : 1; }
   constructor(p: Pose) { this.cur = structuredClone(p); this.goal = structuredClone(p); }
   get camera(): THREE.Camera & { projectionMatrixInverse: THREE.Matrix4 } { return this.cur.fov < 0.35 ? this.orth : this.persp; }
   dir(p = this.cur) { const a = p.az * R, e = p.el * R; return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); } // az: compass bearing of the eye seen from the target
@@ -39,6 +41,7 @@ export class Rig {
       c.az += da * k; c.el += de * k; c.h *= Math.exp(dh * k); c.fov += df * k; e += Math.abs(da) / 90 + Math.abs(de) / 90 + Math.abs(dh) + Math.abs(df) / 30;
       moving = e > 2e-4; if (!moving) Object.assign(c, structuredClone(g));
     }
+    const p = this.need() - this.portrait; if (Math.abs(p) > 1e-3) { this.portrait += p * (1 - Math.exp(-dt * 5)); moving = true; } else this.portrait += p;
     this.apply(); return moving;
   }
   apply() {

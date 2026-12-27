@@ -144,7 +144,7 @@ export class Engine {
   go(id: string, dur = 2) {
     const v = VIEWS[id]; if (!v) return; const s = useStore.getState(); if (s.walking) { this.leave(() => this.go(id, dur)); return; }
     useStore.setState({ view: id, tool: s.tool === 'walk' ? 'orbit' : s.tool, ortho: v.pose.fov < 0.35, section: v.section ? { ...v.section } : { ...s.section, on: false }, cut: v.cut ?? null, level: v.level ?? null, explode: v.explode ?? 0, layers: { ...s.layers, circulation: !!v.circ, rooms: !!v.level && v.level !== 'site', ...(v.trees === false ? { trees: false } : { trees: true }), ...(v.roofs === false ? {} : { roofs: true }) } });
-    this.rig.flyTo(v.pose, dur);
+    this.rig.fit = v.fit ?? 1.25; this.rig.flyTo(v.pose, dur);
   }
   camera() { return this.fly || this.path || useStore.getState().walking ? this.wcam : this.rig.camera; }
   enter(o: Orb) {
@@ -244,7 +244,7 @@ export class Engine {
   }
   resize() {
     const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return; const q = useStore.getState().quality, max = Math.min(devicePixelRatio || 1, 2); if (w !== this.w || h !== this.h || q !== 'auto') this.dpr = q === 'light' ? Math.min(1, max) : this.light ? Math.min(max, 1.6) : max;
-    this.w = w; this.h = h; this.r.setPixelRatio(this.dpr); this.r.setSize(w, h); this.post.size(Math.floor(w * this.dpr), Math.floor(h * this.dpr)); this.rig.aspect = w / h; this.rig.portrait = w / h < 1.25 ? Math.min(2.4, 1.25 / (w / h)) : 1; this.rig.apply(); this.touch(3);
+    this.w = w; this.h = h; this.r.setPixelRatio(this.dpr); this.r.setSize(w, h); this.post.size(Math.floor(w * this.dpr), Math.floor(h * this.dpr)); this.rig.aspect = w / h; this.rig.portrait = this.rig.need(); this.rig.apply(); this.touch(3);
   }
 
   /* ---- input ---------------------------------------------------- */
