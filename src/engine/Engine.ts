@@ -25,11 +25,11 @@ export interface Info { az: number; scale: number; elev: number; walking: boolea
 export class Engine {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); over = new THREE.Scene(); rig: Rig; post: Post; sec: Sections; ter!: Terrain; site!: Site; camp!: Campus;
   arch = new THREE.Group(); meshes: { m: THREE.Mesh; p: Part; line?: THREE.LineSegments }[] = []; ground = new THREE.Group(); trees = new THREE.Group(); near!: THREE.Mesh; far = new THREE.Group(); figs = new THREE.Group(); circ = new THREE.Group(); bound = new THREE.Group();
-  sun = new THREE.DirectionalLight('#fff4e6', 2.3); sky = new THREE.DirectionalLight('#eef3fb', 0); hemi = new THREE.HemisphereLight('#f6f8fc', '#e6dccb', 1.55);
+  sun = new THREE.DirectionalLight('#fff8ee', 2.3); sky = new THREE.DirectionalLight('#f6f6f5', 0); hemi = new THREE.HemisphereLight('#f8f8f8', '#e6dccb', 1.55);
   mats = new Map<Key, THREE.MeshStandardMaterial>(); conf = new Map<string, THREE.MeshStandardMaterial>(); lineMat = new THREE.LineBasicMaterial({ color: '#1c1c1c', transparent: true });
   walker: Walker | null = null; wcam = new THREE.PerspectiveCamera(58, 1, 0.08, 2600); fly: Fly | null = null; saved: Pose | null = null; path: { c: THREE.CatmullRomCurve3; t: number; dur: number; done: () => void } | null = null;
   points!: THREE.Points; orbs: Orb[] = ORBS; labels: { l: Label; el: HTMLElement }[] = []; handle: HTMLElement; veil: HTMLElement;
-  dirty = 3; last = 0; mix = 0; raf = 0; light: boolean; maxN: number; w = 1; h = 1; shadowKey = ''; listeners = new Set<(i: Info) => void>(); fps = 60; dpr = 1; private frameMs = 16; private prev!: State; private off: () => void; private roots: (() => void)[] = [];
+  fillA = new THREE.DirectionalLight('#fffaf2', 0); fillB = new THREE.DirectionalLight('#f4f6f8', 0); indoor = 0; dirty = 3; last = 0; mix = 0; raf = 0; light: boolean; maxN: number; w = 1; h = 1; shadowKey = ''; listeners = new Set<(i: Info) => void>(); fps = 60; dpr = 1; private frameMs = 16; private prev!: State; private off: () => void; private roots: (() => void)[] = [];
   paused = false; private streak = 0;
 
   constructor(public host: HTMLElement, public ui: HTMLElement) {
@@ -41,7 +41,7 @@ export class Engine {
     this.post = new Post(this.r, this.light ? 2 : 4); this.sec = new Sections(this.scene); this.rig = new Rig(VIEWS.hero.pose);
     this.handle = Object.assign(document.createElement('button'), { className: 'cut-handle', ariaLabel: 'Drag to move the section' }); ui.appendChild(this.handle);
     this.veil = Object.assign(document.createElement('div'), { className: 'veil' }); ui.appendChild(this.veil);
-    this.scene.add(this.arch, this.ground, this.trees, this.far, this.figs, this.circ, this.bound, this.hemi, this.sun, this.sun.target, this.sky, this.sky.target);
+    this.scene.add(this.arch, this.ground, this.trees, this.far, this.figs, this.circ, this.bound, this.hemi, this.sun, this.sun.target, this.sky, this.sky.target, this.fillA, this.fillB); this.fillA.position.set(-0.55, 0.42, 0.72); this.fillB.position.set(0.8, -0.35, -0.5);
     for (const l of [this.sun, this.sky]) { l.castShadow = true; l.shadow.mapSize.setScalar(l === this.sun ? (this.light ? 2048 : 4096) : this.light ? 1024 : 2048); l.shadow.bias = -0.0004; l.shadow.radius = l === this.sun ? 2.2 : 1; }
     this.off = useStore.subscribe((s) => this.react(s)); this.prev = useStore.getState();
   }
@@ -61,6 +61,7 @@ export class Engine {
   materials() {
     const keys: Key[] = ['plaster', 'inner', 'tile', 'floor', 'concrete', 'stone', 'wood', 'glass', 'metal', 'context', 'tree', 'person'];
     for (const k of keys) this.mats.set(k, new THREE.MeshStandardMaterial({ roughness: k === 'glass' ? 0.25 : 0.95, side: k === 'tree' || k === 'glass' ? THREE.DoubleSide : THREE.FrontSide, shadowSide: THREE.DoubleSide, clippingPlanes: this.sec.active, clipShadows: true, ...(k === 'glass' ? { transparent: true, opacity: 0.32, depthWrite: false } : {}) }));
+    this.mats.get('tree')!.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;'); };
     this.mats.set('terrain', groundMaterial(this.sec.active)); this.mats.set('side', skirtMaterial(this.sec.active));
     for (const c of 'ABCD') this.conf.set(c, new THREE.MeshStandardMaterial({ roughness: 0.95, color: CONF_COLOR[c as 'A'], shadowSide: THREE.DoubleSide, clippingPlanes: this.sec.active, clipShadows: true }));
     this.lineMat.clippingPlanes = this.sec.active;
@@ -133,9 +134,9 @@ export class Engine {
     if (this.hot) { this.hot.removeFromParent(); this.hot = null; }
     if (s.pick) { this.hot = new THREE.Group(); const hm = new THREE.MeshBasicMaterial({ color: '#007aff', transparent: true, opacity: 0.16, depthWrite: false, clippingPlanes: this.sec.active, polygonOffset: true, polygonOffsetFactor: -2 }); for (const { m, p } of this.meshes) if (p.id === s.pick && m.visible) { const c = new THREE.Mesh(m.geometry, hm); c.position.copy(m.position); c.renderOrder = 40; c.raycast = () => {}; this.hot.add(c); } this.scene.add(this.hot); }
     const wide = VIEWS[s.view]?.wide ?? false;
-    this.ground.visible = L.terrain; this.trees.visible = L.trees && L.landscape; this.near.visible = L.context; this.far.visible = L.context && (wide || s.walking); this.figs.visible = L.figures; this.circ.visible = L.circulation; this.bound.visible = L.boundary;
+    this.ground.visible = L.terrain; this.trees.visible = L.trees && L.landscape; const bare = VIEWS[s.view]?.bare && !s.walking; this.near.visible = L.context && !bare; this.far.visible = L.context && (wide || s.walking); if (s.view === 'exploded' && s.explode > 0 && !s.walking) this.ground.visible = false; this.figs.visible = L.figures; this.circ.visible = L.circulation; this.bound.visible = L.boundary;
     this.mats.get('tree')!.transparent = false; this.arch.updateMatrixWorld(true); this.shadowKey = '';
-    const dr = s.mode === 'drawing'; this.sunI = dr || x ? 0 : 2.3; this.hemiI = dr || x ? 3.1 : 1.55; this.hemi.groundColor.set(dr || x ? '#ffffff' : '#e6dccb'); this.aoK = dr ? 0.5 : x ? 0.12 : 1;
+    const dr = s.mode === 'drawing'; this.sunI = dr || x ? 0 : 2.7; this.hemiI = dr || x ? 3.1 : 2.1; this.hemi.groundColor.set(dr || x ? '#ffffff' : '#ebe8e3'); this.aoK = dr ? 0.5 : x ? 0.12 : 1;
   }
   hot: THREE.Group | null = null; sunI = 2.3; hemiI = 1.55; aoK = 1;
 
@@ -156,7 +157,7 @@ export class Engine {
     const dir = at.clone().sub(p0), blocked = !!this.walker.bvh.raycastFirst(new THREE.Ray(p0, dir.clone().normalize()), THREE.DoubleSide, 0, Math.max(0, dir.length() - 0.5)), near = p0.distanceTo(at);
     const c = p0.clone().lerp(at, 0.72); c.y = Math.max(at.y + Math.min(14, near * 0.12), c.y * 0.6 + at.y * 0.4);
     const begin = () => { this.fly = { p0, q0, f0, p1: at, q1, f1: this.fovWalk(), c: s.walking ? p0.clone().lerp(at, 0.5) : c, t: 0, dur: s.walking ? Math.min(2.4, 0.9 + near * 0.03) : 2.8, veil: blocked, done: () => { this.walker!.place(at, yaw, (o.pitch ?? 0) * R); } }; };
-    useStore.setState({ walking: true, orb: o.id, tool: 'walk', panel: null, hoverOrb: null, pick: null, section: { ...s.section, on: false }, cut: null, level: null, explode: 0 }); begin();
+    useStore.setState({ walking: true, orb: o.id, tool: 'walk', panel: null, hoverOrb: null, pick: null, section: { ...s.section, on: false }, cut: null, level: null, explode: 0, layers: { ...s.layers, trees: true, roofs: true } }); begin();
   }
   fovWalk() { return this.w / this.h < 0.8 ? 72 : 56; }
   leave(done?: () => void) {
@@ -194,22 +195,25 @@ export class Engine {
     if (!moving && this.dirty <= 0 && !acc && this.mix >= 1) return; this.dirty--; this.draw(moving || this.dirty >= 0);
   }
   aimLight(l: THREE.DirectionalLight, dir: THREE.Vector3, c: THREE.Vector3, rad: number) { l.target.position.copy(c); l.position.copy(c).addScaledVector(dir, 420); l.target.updateMatrixWorld(); l.updateMatrixWorld(); const k = l.shadow.camera; if (k.right !== rad) { k.left = k.bottom = -rad; k.right = k.top = rad; k.near = 20; k.far = 900; k.updateProjectionMatrix(); } l.shadow.normalBias = rad * 0.0011; }
-  static SUN = (() => { const az = 148 * R, el = 43 * R; return new THREE.Vector3(Math.sin(az + 0.86) * Math.cos(el), Math.sin(el), -Math.cos(az + 0.86) * Math.cos(el)); })();
+  static SUN = (() => { const az = 148 * R, el = 43 * R; return new THREE.Vector3(Math.sin(az + 0.7) * Math.cos(el), Math.sin(el), -Math.cos(az + 0.7) * Math.cos(el)); })();
   draw(move: boolean) {
     const s = useStore.getState(), cam = this.camera() as THREE.PerspectiveCamera, walk = cam === this.wcam; if (walk) { cam.aspect = this.w / this.h; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
     const size = walk ? 50 : this.rig.cur.h * Math.max(1, this.rig.aspect * 0.8), rad = size < 60 ? 55 : size < 130 ? 100 : size < 300 ? 200 : VIEWS[s.view]?.wide ? 700 : 330, c = walk ? cam.position.clone() : new THREE.Vector3(...this.rig.cur.t); if (rad >= 200) c.set(0, 0, 0); else { const g = rad / 5; c.set(Math.round(c.x / g) * g, Math.round(c.y / g) * g, Math.round(c.z / g) * g); }
     this.sec.sync(); this.sun.intensity = this.sunI;
+    // under a roof the sky is shut out, so bounced light takes over
+    if (walk && this.walker && !this.fly) { const c0 = cam.position, h = this.walker.bvh.raycastFirst(new THREE.Ray(c0.clone(), new THREE.Vector3(0, 1, 0)), THREE.DoubleSide, 0, 20), t = h ? 1 : 0; this.indoor += (t - this.indoor) * (move ? 0.12 : 1); if (Math.abs(t - this.indoor) < 0.01) this.indoor = t; } else if (!walk) this.indoor = 0;
+    const cutaway = !walk && (s.section.on || s.cut !== null), I = Math.max(this.indoor, cutaway ? 0.45 : 0) * (this.sunI ? 1 : 0), amb = this.hemiI * (1 + 0.28 * I); this.fillA.intensity = 0.62 * I; this.fillB.intensity = 0.4 * I;
     const beauty = () => { this.r.setRenderTarget(this.post.beauty); this.r.render(this.scene, cam); };
     if (move) {
-      this.sky.intensity = 0; this.sky.shadow.needsUpdate = false; this.hemi.intensity = this.hemiI; this.aimLight(this.sun, Engine.SUN, c, rad); const key = [rad, c.x, c.y, c.z].join(); if (key !== this.shadowKey) { this.r.shadowMap.needsUpdate = true; this.shadowKey = key; }
-      beauty(); this.post.occlusion(cam as never, walk ? 1.1 : THREE.MathUtils.clamp(this.rig.cur.h * 0.03, 0.8, 6)); this.mix = 0; this.post.output(0, this.aoK); this.post.n = 0;
+      this.sky.intensity = 0; this.sky.shadow.needsUpdate = false; this.hemi.intensity = amb; this.aimLight(this.sun, Engine.SUN, c, rad); const key = [rad, c.x, c.y, c.z].join(); if (key !== this.shadowKey) { this.r.shadowMap.needsUpdate = true; this.shadowKey = key; }
+      beauty(); this.post.occlusion(cam as never, walk ? 1.1 + 0.9 * this.indoor : THREE.MathUtils.clamp(this.rig.cur.h * 0.03, 0.8, 6)); this.mix = 0; this.post.output(0, this.aoK); this.post.n = 0;
     } else {
       // one more sample of the sun disc and the sky dome
-      const i = this.post.n + 1, h2 = halton(i, 2), h3 = halton(i, 3), a = h2 * 6.283185, y = halton(i, 5), q = Math.sqrt(1 - y * y), t = new THREE.Vector3(0, 1, 0).cross(Engine.SUN).normalize(), b = Engine.SUN.clone().cross(t), sr = 0.02 * Math.sqrt(h3), inside = walk;
+      const i = this.post.n + 1, h2 = halton(i, 2), h3 = halton(i, 3), a = h2 * 6.283185, y = halton(i, 5), q = Math.sqrt(1 - y * y), t = new THREE.Vector3(0, 1, 0).cross(Engine.SUN).normalize(), b = Engine.SUN.clone().cross(t), sr = 0.02 * Math.sqrt(h3);
       this.aimLight(this.sun, Engine.SUN.clone().addScaledVector(t, Math.cos(a) * sr).addScaledVector(b, Math.sin(a) * sr).normalize(), c, rad);
-      const flat = this.sunI === 0, share = flat ? 0.35 : inside ? 0.55 : 0.86; this.aimLight(this.sky, new THREE.Vector3(q * Math.cos(i * 2.399963), Math.max(0.03, y), q * Math.sin(i * 2.399963)), c, rad); this.sky.intensity = 2 * this.hemiI * share; this.hemi.intensity = this.hemiI * (1 - share); this.r.shadowMap.needsUpdate = true; this.shadowKey = '';
-      const gc = this.hemi.groundColor.clone(); if (!flat) this.hemi.groundColor.multiplyScalar(inside ? 1.6 : 3.2);
-      const jx = halton(i, 7) - 0.5, jy = halton(i, 11) - 0.5, bw = this.post.beauty.width, bh = this.post.beauty.height; cam.setViewOffset?.(bw, bh, jx, jy, bw, bh); beauty(); cam.clearViewOffset?.(); this.hemi.groundColor.copy(gc); this.post.accumulate();
+      const flat = this.sunI === 0, share = flat ? 0.35 : 0.84 - 0.6 * I; this.aimLight(this.sky, new THREE.Vector3(q * Math.cos(i * 2.399963), Math.max(0.03, y), q * Math.sin(i * 2.399963)), c, rad); this.sky.intensity = 2 * this.hemiI * share; this.hemi.intensity = amb * (1 - share); this.r.shadowMap.needsUpdate = true; this.shadowKey = '';
+      const gc = this.hemi.groundColor.clone(); if (!flat) this.hemi.groundColor.multiplyScalar(3.2 - 2.1 * Math.min(1, I * 1.3));
+      const jx = halton(i, 7) - 0.5, jy = halton(i, 11) - 0.5, bw = this.post.beauty.width, bh = this.post.beauty.height; cam.setViewOffset?.(bw, bh, jx, jy, bw, bh); beauty(); cam.clearViewOffset?.(); this.hemi.groundColor.copy(gc); if (I > 0) this.post.occlusion(cam as never, walk ? 1.1 + 1.5 * h2 : 1.2 + 2 * h2, i * 2.4); this.post.accumulate(I > 0 ? Math.min(1, I * 1.25) : 0);
       this.mix = Math.min(1, Math.max(this.mix, 0) + 0.06); const show = this.post.n < 10 ? 0 : THREE.MathUtils.smoothstep(this.post.n, 10, 34 * (this.maxN / 72)); this.post.output(this.post.n >= this.maxN ? 1 : show, this.aoK * 1); if (this.post.n >= this.maxN) this.mix = 1;
     }
     this.overlay(cam, walk, s);

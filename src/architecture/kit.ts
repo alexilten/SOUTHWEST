@@ -24,6 +24,14 @@ const clean = (g: THREE.BufferGeometry) => {
   const n = g.index ? g.toNonIndexed() : g;
   for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k);
   n.morphAttributes = {}; n.clearGroups();
+  // slivers with no area would give undefined normals
+  const p = n.attributes.position.array as Float32Array, q = n.attributes.normal?.array as Float32Array | undefined, P: number[] = [], Q: number[] = [];
+  for (let i = 0; i < p.length; i += 9) {
+    const ax = p[i + 3] - p[i], ay = p[i + 4] - p[i + 1], az = p[i + 5] - p[i + 2], bx = p[i + 6] - p[i], by = p[i + 7] - p[i + 1], bz = p[i + 8] - p[i + 2];
+    if (Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx) < 1e-7) continue;
+    for (let k = 0; k < 9; k++) { P.push(p[i + k]); if (q) Q.push(q[i + k]); }
+  }
+  if (P.length !== p.length) { n.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (q) n.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); }
   return n;
 };
 

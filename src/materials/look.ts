@@ -4,8 +4,8 @@ export type Mode = 'model' | 'drawing' | 'material' | 'xray' | 'terrain' | 'rese
 export type Key = Mat | 'terrain' | 'road' | 'path' | 'rail' | 'context' | 'tree' | 'cutArch' | 'cutEarth' | 'bg' | 'side' | 'person';
 type Pal = Record<Key, string>;
 const model: Pal = {
-  plaster: '#faf8f4', inner: '#f8f6f2', tile: '#eeeae3', floor: '#e9e5de', concrete: '#e8e5df', stone: '#e3dfd8', wood: '#dcd6cc', glass: '#cfd8da', metal: '#cfccc6',
-  terrain: '#e6e3dc', road: '#f3f1ec', path: '#f6f4f0', rail: '#d9d6cf', context: '#f1efeb', tree: '#dad9cf', cutArch: '#2b2a28', cutEarth: '#cdc7bc', bg: '#f5f5f3', side: '#d8d3c9', person: '#8d8a84'
+  plaster: '#fbfaf7', inner: '#f8f7f4', tile: '#edeae5', floor: '#dedad2', concrete: '#e6e3dd', stone: '#e3dfd8', wood: '#dcd6cc', glass: '#cfd8da', metal: '#cfccc6',
+  terrain: '#dbd9d3', road: '#eceae6', path: '#eeece7', rail: '#cfccc5', context: '#efede9', tree: '#dcdcd2', cutArch: '#2b2a28', cutEarth: '#cdc7bc', bg: '#f5f5f3', side: '#d8d3c9', person: '#8d8a84'
 };
 export const PALETTES: Record<Mode, Pal> = {
   model,

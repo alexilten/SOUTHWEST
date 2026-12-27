@@ -4,7 +4,7 @@ import type { Section } from '../store';
 import { AXIS, FL, TUNNEL, TUNNEL_LENGTH } from '../architecture/campus';
 import { W, type V3 } from './frame';
 
-export interface View { name: string; pose: Pose; section?: Section; cut?: number; level?: string; explode?: number; wide?: boolean; keep?: boolean; circ?: boolean; trees?: boolean; roofs?: boolean }
+export interface View { name: string; pose: Pose; section?: Section; cut?: number; level?: string; explode?: number; wide?: boolean; keep?: boolean; bare?: boolean; circ?: boolean; trees?: boolean; roofs?: boolean }
 export interface Orb { id: string; name: string; at: V3; look: number; pitch?: number; concept?: string }
 export interface Label { t: string; kind: 'building' | 'room' | 'level' | 'street'; at?: V3; w?: V3; lv?: string; sub?: string; lift?: number }
 
@@ -14,7 +14,7 @@ const CEN = W(0, 12, 181), cut = (angle: number, p: V3, flip = false): Section =
 // heading of the tunnel in the world, and the plane that contains it
 const A0 = W(...TUNNEL.portal, 0), A1 = W(...TUNNEL.room, 0), th = (Math.atan2(-(A1[2] - A0[2]), A1[0] - A0[0]) * 180) / Math.PI;
 const mid = (k: number, z: number): V3 => { const s = TUNNEL_LENGTH * k; return W(TUNNEL.portal[0] + AXIS[0] * s, TUNNEL.portal[1] + AXIS[1] * s, z); };
-const plan = (level: string, name: string, z: number, h = 92, t: V3 = W(-3, 13, z)): View => ({ name, pose: { t, az: S, el: 90, h, fov: O }, cut: z, level, keep: true, trees: false });
+const plan = (level: string, name: string, z: number, h = 92, t: V3 = W(-3, 13, z)): View => ({ name, pose: { t, az: S, el: 90, h, fov: O }, cut: z, level, keep: true, bare: true, trees: false });
 
 export const VIEWS: Record<string, View> = {
   hero: { name: 'Arroyo view', pose: { t: W(0, -2, 180), az: 122, el: 17, h: 66, fov: 24 } },
@@ -26,15 +26,15 @@ export const VIEWS: Record<string, View> = {
   facade: { name: 'Principal facade', pose: { t: W(-3, -8, 184), az: 156, el: 5, h: 42, fov: 26 } },
   tower: { name: 'Caracol Tower', pose: { t: W(25.5, -4, 186), az: 112, el: 6, h: 48, fov: 26 } },
   court: { name: 'Courtyard', pose: { t: W(-5, 17, 183), az: 292, el: 32, h: 46, fov: 30 } },
-  south: { name: 'South', pose: { t: W(0, 0, 184), az: S, el: 0, h: 50, fov: O }, keep: true, trees: false },
-  east: { name: 'East', pose: { t: W(0, 16, 184), az: E, el: 0, h: 50, fov: O }, keep: true, trees: false },
-  north: { name: 'North', pose: { t: W(0, 0, 184), az: N, el: 0, h: 50, fov: O }, keep: true, trees: false },
-  west: { name: 'West', pose: { t: W(0, 16, 184), az: WW, el: 0, h: 50, fov: O }, keep: true, trees: false },
-  arrivalSection: { name: 'Street to tower', pose: { t: mid(0.62, 171), az: 90 - th + 90, el: 0, h: 76, fov: O }, section: cut(th + 90, A0), keep: true, trees: false },
-  long: { name: 'Long section', pose: { t: W(0, -2, 183), az: S, el: 0, h: 48, fov: O }, section: cut(31.4 + 90, W(0, -2.6, 0)), keep: true, trees: false },
-  cross: { name: 'Cross section', pose: { t: W(0.7, 16, 182), az: E, el: 0, h: 42, fov: O }, section: cut(31.4, W(0.72, 0, 0), true), keep: true, trees: false },
+  south: { name: 'South', pose: { t: W(0, 0, 184), az: S, el: 0, h: 50, fov: O }, keep: true, bare: true, trees: false },
+  east: { name: 'East', pose: { t: W(0, 16, 184), az: E, el: 0, h: 50, fov: O }, keep: true, bare: true, trees: false },
+  north: { name: 'North', pose: { t: W(0, 0, 184), az: N, el: 0, h: 50, fov: O }, keep: true, bare: true, trees: false },
+  west: { name: 'West', pose: { t: W(0, 16, 184), az: WW, el: 0, h: 50, fov: O }, keep: true, bare: true, trees: false },
+  arrivalSection: { name: 'Street to tower', pose: { t: mid(0.585, 172), az: 90 - th + 90, el: 0, h: 84, fov: O }, section: cut(th + 90, A0), keep: true, bare: true, trees: false },
+  long: { name: 'Long section', pose: { t: W(0, -2, 183), az: S, el: 0, h: 48, fov: O }, section: cut(31.4 + 90, W(0, -3.5, 0)), keep: true, bare: true, trees: false },
+  cross: { name: 'Cross section', pose: { t: W(0.7, 14.5, 181), az: E, el: 0, h: 50, fov: O }, section: cut(31.4, W(0.72, 0, 0), true), keep: true, bare: true, trees: false },
   relief: { name: 'Cut through the hill', pose: { t: mid(0.6, 168), az: 90 - th + 125, el: 24, h: 88, fov: 26 }, section: cut(th + 90, A0), trees: false },
-  exploded: { name: 'Exploded', pose: { t: W(-1, 8, 197), az: 190, el: 28, h: 116, fov: O }, explode: 0.55, keep: true, trees: false },
+  exploded: { name: 'Exploded', pose: { t: W(-1, 8, 194), az: 184, el: 24, h: 92, fov: O }, explode: 0.55, keep: true, bare: true, trees: false },
   pSub: plan('sub', 'Sub-basement', 176.7), pLow: plan('low', 'Lower level', 179.55), pUp: plan('up', 'Main level', 183.95), pMez: plan('mez', 'Mezzanine', 188.95), pTop: plan('top', 'Tower rooms', 194.0),
   pTun: plan('tun', 'Tunnel', 146.0, 110, W(-36, -18, 146))
 };

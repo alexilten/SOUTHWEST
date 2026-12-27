@@ -77,8 +77,8 @@ export function campus(ter: Terrain): Campus {
   };
   /** Coved barrel ceiling as a shell; windows push up into it and skylights open its crown. Runs along u. */
   const vault = (u0: number, u1: number, v0: number, v1: number, spring: number, crown: number, wins: { S: number[]; N: number[] }, sky: V2[], reach = 1.05) => {
-    const r = (v1 - v0) / 2, ww = 0.86, top = 187.12, cuts = [...new Set([u0, u1, ...wins.S.concat(wins.N).flatMap((u) => [u - ww, u + ww]), ...sky.flat()])].filter((u) => u >= u0 && u <= u1).sort((a, b) => a - b);
-    const z = (x: number) => spring + (crown - spring) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(x) / r, 2.3)));
+    const r = (v1 - v0) / 2, ww = 0.86, top = 186.86, cuts = [...new Set([u0, u1, ...wins.S.concat(wins.N).flatMap((u) => [u - ww, u + ww]), ...sky.flat()])].filter((u) => u >= u0 && u <= u1).sort((a, b) => a - b);
+    const z = (x: number) => spring + (crown - spring) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(x) / r, 2)));
     for (let i = 0; i < cuts.length - 1; i++) {
       const a = cuts[i], b = cuts[i + 1], m = (a + b) / 2; if (b - a < 0.02) continue; const S = wins.S.some((u) => Math.abs(u - m) < ww), N = wins.N.some((u) => Math.abs(u - m) < ww), open = sky.some((s) => m > s[0] && m < s[1]);
       for (const [x0, x1] of open ? [[-r, -reach], [reach, r]] : [[-r, r]]) {
@@ -98,7 +98,7 @@ export function campus(ter: Terrain): Campus {
   /* ================= MAIN BUILDING, 1912 to 1914 ================= */
   const U0 = -25.9, U1 = 20.4, V0 = -7.55, V1 = 3.35, th = 0.8, seam = 181.24, eave = 187.72;
   const wS = [-20.3, -17.2, -14.1, -10.97, -8.04], wE = [9.67, 12.79, 15.83];
-  const up = (u: number) => win(u, 1.6, 183.7, 3.3, { head: 'round', cols: 2, rows: 4 }), dn = (u: number) => win(u, 1.55, 178.8, 1.86, { cols: 2, rows: 2 });
+  const up = (u: number) => win(u, 1.6, 183.5, 3.3, { head: 'round', cols: 2, rows: 4 }), dn = (u: number) => win(u, 1.55, 178.8, 1.86, { cols: 2, rows: 2 });
   B.with({ b: 'main', lv: 'S', id: 'main', conf: 'A' }, () => {
     B.wall([U0, V0], [-2.6, V0], 173.6, F.low - 0.3, th, [{ s: -18.8 - U0, w: 1, z: F.terrace, h: 2.1, fill: 'door' }]);
     B.wall([4.1, V0], [U1, V0], 173.6, F.low - 0.3, th); B.wall([U1, V1], [U0, V1], 173.6, F.low - 0.3, th, [{ s: U1 + 21.6, w: 1.1, z: F.sub, h: 2.1, fill: 'none' }]);
@@ -135,12 +135,14 @@ export function campus(ter: Terrain): Campus {
   // coved ceilings, ridge skylights and wall articulation of the two halls
   const sky = (from: number, n: number): V2[] => Array.from({ length: n }, (_, i) => [from + i * 2.46, from + i * 2.46 + 1.62] as V2), sk1 = sky(-23.45, 8), sk2 = sky(6.35, 5);
   B.with({ b: 'main', lv: 'L2', id: 'halls', conf: 'B' }, () => {
-    vault(-25.1, -3.3, -6.75, 2.55, 185.75, 188.55, { S: wS, N: [-10.97, -8.04] }, sk1); vault(4.75, 19.6, -6.75, 2.55, 185.75, 188.55, { S: wE, N: [15.83] }, sk2);
-    const c = 185.5; cornice([-25.1, -6.75], [-3.3, -6.75], c, wS.map((u) => u + 25.1)); cornice([-3.3, 2.55], [-25.1, 2.55], c, [-10.97, -8.04].map((u) => -3.3 - u)); cornice([4.75, -6.75], [19.6, -6.75], c, wE.map((u) => u - 4.75)); cornice([19.6, 2.55], [4.75, 2.55], c, [19.6 - 15.83]);
-    // built-in display niches framed on the walls between openings
-    const niche = (a: V2, b: V2, x: number, w: number) => { B.profile(a, b, [[x - w / 2, F.up + 0.75], [x + w / 2, F.up + 0.75], [x + w / 2, 184.6], [x - w / 2, 184.6]], [[[x - w / 2 + 0.09, F.up + 0.84], [x + w / 2 - 0.09, F.up + 0.84], [x + w / 2 - 0.09, 184.51], [x - w / 2 + 0.09, 184.51]]], 0, 0.09, { layer: 'detail', mat: 'inner', conf: 'C' }); };
-    for (const u of [-23.7, -21.95, -18.75, -15.65, -12.53, -9.5, -5.6]) niche([-25.1, -6.75], [-3.3, -6.75], u + 25.1, u === -5.6 || u === -23.7 ? 1.5 : 0.85); for (const u of [-23.5, -21.2, -19.3, -14.7, -12.9, -9.5, -5.7]) niche([-3.3, 2.55], [-25.1, 2.55], -3.3 - u, u < -21 || u > -6 ? 1.6 : 0.85);
-    for (const u of [8.05, 11.23, 14.31, 17.9]) niche([4.75, -6.75], [19.6, -6.75], u - 4.75, u > 17 ? 1.6 : 0.85); for (const u of [9.67, 12.0, 13.9, 18.2]) niche([19.6, 2.55], [4.75, 2.55], 19.6 - u, u > 17 ? 1.6 : 0.95);
+    vault(-25.1, -3.3, -6.75, 2.55, 186.3, 188.55, { S: wS, N: [-10.97, -8.04] }, sk1); vault(4.75, 19.6, -6.75, 2.55, 186.3, 188.55, { S: wE, N: [15.83] }, sk2);
+    const c = 185.98; cornice([-25.1, -6.75], [-3.3, -6.75], c, wS.map((u) => u + 25.1)); cornice([-3.3, 2.55], [-25.1, 2.55], c, [-10.97, -8.04].map((u) => -3.3 - u)); cornice([4.75, -6.75], [19.6, -6.75], c, wE.map((u) => u - 4.75)); cornice([19.6, 2.55], [4.75, 2.55], c, [19.6 - 15.83]);
+    // case fronts below a continuous ledge, plain sunk panels above, as photographed
+    const frame = (a: V2, b: V2, x: number, w: number, z0: number, z1: number, d: number, f = 0.08) => B.profile(a, b, [[x - w / 2, z0], [x + w / 2, z0], [x + w / 2, z1], [x - w / 2, z1]], [[[x - w / 2 + f, z0 + f], [x + w / 2 - f, z0 + f], [x + w / 2 - f, z1 - f], [x - w / 2 + f, z1 - f]]], 0, d, { layer: 'detail', mat: 'inner', conf: 'C' });
+    const run = (a: V2, b: V2, doors: [number, number][], wins: number[]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); let s = 0; for (const [p, q] of [...doors, [L, L]]) { if (p - s > 0.5) { B.profile(a, b, [[s, 183.36], [p, 183.36], [p, 183.5], [s, 183.5]], [], 0, 0.17, { layer: 'detail', mat: 'inner', conf: 'B' }); const n = Math.max(1, Math.round((p - s) / 1.55)), w = (p - s) / n; for (let i = 0; i < n; i++) frame(a, b, s + w * (i + 0.5), w, F.up, 183.36, 0.12, 0.11); } s = q; }
+      const e = [0.35, ...wins.flatMap((u) => [u - 1.05, u + 1.05]), L - 0.35]; for (let i = 0; i < e.length; i += 2) { const g = e[i + 1] - e[i]; if (g < 0.5) continue; const n = Math.max(1, Math.round(g / 1.7)); for (let j = 0; j < n; j++) frame(a, b, e[i] + (g * (j + 0.5)) / n, g / n - 0.2, 183.85, 185.75, 0.05, 0.07); } };
+    run([-25.1, -6.75], [-3.3, -6.75], [], wS.map((u) => u + 25.1)); run([-3.3, 2.55], [-25.1, 2.55], [[12.9, 14.9]], [3.3 - 3.3 + 4.74, 7.67].sort((x, y) => x - y));
+    run([4.75, -6.75], [19.6, -6.75], [], wE.map((u) => u - 4.75)); run([19.6, 2.55], [4.75, 2.55], [[12, 14.1]], [3.77]);
   });
   B.with({ b: 'main', lv: 'R', id: 'main', conf: 'A' }, () => {
     const zr = 190.15, z0 = 187.62, rv = -2.0, holes = [...sk1, ...sk2].flatMap(([a, b]): [number, number, number, number][] => [[a, rv - 1.55, b, rv - 0.32], [a, rv + 0.32, b, rv + 1.55]]);
@@ -156,14 +158,15 @@ export function campus(ter: Terrain): Campus {
     B.with({ lv: 'L2' }, () => {
       const L = 8.05, z = F.low - 0.3;
       B.wall([-3.3, -12.5], [4.75, -12.5], z, [[0, 184.95], [0.6, 184.95], [L / 2, 186.75], [L - 0.6, 184.95], [L, 184.95]], 0.75, [{ s: mu + 0.08 + 3.3, w: 3.4, z: 179.1, h: 5.45, head: 'round', fill: 'window', cols: 6, rows: 8, sill: true, recess: 0.45 }]);
-      B.wall([-3.3, V1], [-3.3, -12.5], z, 184.72, 0.85, [{ s: V1 + 9.75, w: 1.9, z: F.low, h: 2.35, fill: 'door' }, { s: V1 - 1.45, w: 1.6, z: F.up, h: 2.3, fill: 'none' }, { s: V1 - 1.5, w: 1.6, z: F.low, h: 2.2, fill: 'none' }]);
-      B.wall([4.75, -12.5], [4.75, V1], z, 184.72, 0.75, [{ s: -9.4 + 12.5, w: 1.15, z: F.low, h: 2.15, fill: 'none' }, { s: 1.45 + 12.5, w: 1.6, z: F.up, h: 2.3, fill: 'none' }, { s: 1.5 + 12.5, w: 1.6, z: F.low, h: 2.2, fill: 'none' }]);
+      { const o: Opening = { s: mu + 3.38, w: 3.4, z: 179.1, h: 5.45, head: 'round' }; B.profile([-3.3, -12.5], [4.75, -12.5], Builder.head(o, 0.56), [Builder.head(o, 0.63)], 0.44, 0.54, { layer: 'detail', mat: 'wood' }); }
+      B.wall([-3.3, V1], [-3.3, -12.5], z, 184.72, 0.85, [{ s: V1 + 9.75, w: 1.9, z: F.low, h: 2.35, fill: 'door' }, { s: V1 - 1.45, w: 1.5, z: F.up, h: 2.9, head: 'round', fill: 'none' }, { s: V1 - 1.5, w: 1.6, z: F.low, h: 2.2, fill: 'none' }]);
+      B.wall([4.75, -12.5], [4.75, V1], z, 184.72, 0.75, [{ s: -9.4 + 12.5, w: 1.15, z: F.low, h: 2.15, fill: 'none' }, { s: 1.45 + 12.5, w: 1.5, z: F.up, h: 2.9, head: 'round', fill: 'none' }, { s: 1.5 + 12.5, w: 1.6, z: F.low, h: 2.2, fill: 'none' }]);
       B.box(-3.3, V0, -2.45, V1 - 0.1, 184.72, 187.9); B.box(4, V0, 4.75, V1 - 0.1, 184.72, 187.9);
       for (const u of [-3.3, 4.75]) B.box(u - (u < 0 ? 0.16 : 0), -12.3, u + (u < 0 ? 0 : 0.16), V0, 183.95, 184.1, { layer: 'detail' }); // band under the eaves
       const ell = (sp: number, cr: number, n = 26): V2[] => Array.from({ length: n + 1 }, (_, i) => { const x = -1 + (2 * i) / n; return [3.225 * (1 + x), sp + (cr - sp) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(x), 2.3)))] as V2; });
       const shellV = (v0: number, v1: number, sp: number, cr: number, t = 0.12) => { const lo = ell(sp, cr); B.profile([-2.45, v0], [4, v0], [...lo, ...lo.map(([a, b]): V2 => [a, b + t]).reverse()], [], 0, v1 - v0, { mat: 'inner', layer: 'roofs' }); };
-      shellV(V0 + 0.8, V1 - 0.8, 185.35, 187.85); shellV(-11.75, V0, 183.75, 186.05);
-      const arch = ell(183.75, 186.05); B.profile([-2.45, V0], [4, V0], [...arch, [6.45, 187.9], [0, 187.9]], [], 0, 0.8);
+      shellV(V0 + 0.8, V1 - 0.8, 185.35, 187.85); B.box(-2.45, -11.75, 4, V0, 185.0, 185.12, { mat: 'inner', layer: 'roofs' });
+      B.box(-2.45, V0, 4, V0 + 0.8, 184.85, 187.95);
       for (const [a, b] of [[[-2.45, -6.75], [-2.45, 2.55]], [[4, 2.55], [4, -6.75]]] as [V2, V2][]) { const L2 = 9.3; B.profile(a, b, [[0, 185.1], [L2, 185.1], [L2, 185.35], [0, 185.35]], [], 0, 0.16, { layer: 'detail', mat: 'inner' }); }
       slab(-2.45, -0.02, 4, 2.6, F.up, 0.26); slab(-2.45, -3.15, 4, -1.5, F.mid, 0.26);
       // central parapet at the head of the stair
@@ -247,8 +250,8 @@ export function campus(ter: Terrain): Campus {
     const lv: [string, Sides][] = [
       ['S', { W: [door(6.4, 1.5, F.sub, 2.1)], S: [win(-27.4, 1.2, 175.9, 1.15), gap(-21.6, 1.1, F.sub, 2.1)] }],
       ['L1', { W: wv.map((v) => win(v, 1.3, 179, 1.7)), S: [gap(-19.75, 1.2, F.low, 2.1)] }],
-      ['L2', { W: wv.map((v) => arc(v, 183, 3)), E: [door(4.55, 1.9, F.up, 2.4, { head: 'flat' }), arc(7.1, 183, 2.7, 1.35), arc(9.5, 183, 2.7, 1.35)], S: [gap(-17.2, 1.6, F.up, 3.1, { head: 'round' })], N: [win(-16.7, 1.4, 182.6, 2.2)] }],
-      ['M1', { W: wv.map((v) => win(v, 1.3, 187.3, 2.2, { cols: 2, rows: 3 })), E: ev.map((v) => arc(v, 187.3, 2.7, 1.45)) }],
+      ['L2', { W: wv.map((v) => win(v, 1.35, 183.2, 1.75, { cols: 3, rows: 3 })), E: [door(4.55, 1.9, F.up, 2.4, { head: 'flat' })], S: [gap(-17.2, 1.6, F.up, 3.1, { head: 'round' })], N: [win(-16.7, 1.4, 182.6, 2.2)] }],
+      ['M1', { W: wv.map((v) => arc(v, 187.3, 2.7, 1.35)), E: ev.map((v) => arc(v, 187.3, 2.7, 1.45)) }],
       ['M2', { W: wv.map((v) => sqw(v)), E: ev.map((v) => sqw(v)), S: sq.map(sqw), N: sq.map(sqw) }]
     ];
     lv.forEach(([l, o], i) => B.with({ lv: l }, () => shell(tu0, tv0, tu1, tv1, tz[i], tz[i + 1], tt, o)));
@@ -328,7 +331,7 @@ export function campus(ter: Terrain): Campus {
     const wl = (a: number, b: number, top: number | ((u: number, v: number) => number)) => B.box(a, -12.75, b, -12.35, 174.4, top, pl); wl(-18, -14.7, ramp(176, 177.3, -18, -14.7, 'u')); wl(-14.7, -12, 177.3); wl(-12, -9.5, ramp(177.3, 178.5, -12, -9.5, 'u')); wl(-9.5, -3.3, 178.5);
     B.box(4.75, -12.4, 17.2, V0, 174.4, F.landing); wl(4.75, 17.2, 178.45); B.flight([19.7, -10], [17.2, -10], 176.2, F.landing, 4.7, {}, 174.4); wl(17.2, 20.2, ramp(178.45, 177.0, 17.2, 20.2, 'u'));
     // landing at the foot of the Caracol Tower
-    B.flight([18, -14.5], [20.2, -14.5], z, 176.2, 4.1, {}, 173.5); B.box(18, -17, 20.2, -16.5, 172, ramp(176, 177, 18, 20.2, 'u'), pl); B.box(20.2, -17, 25, cv0, 164.5, 176.2); B.box(19.7, -12.4, cu0, V0, 174, 176.2); B.box(20.2, -17, 25, -16.65, 164.5, 177, pl); B.box(24.65, -16.65, 25, cv0, 164.5, 177, pl); B.box(21.7, -10.1, 23.4, cv0, 176.2, 176.42);
+    B.flight([18, -14.5], [20.2, -14.5], z, 176.2, 4.1, {}, 168); B.box(18, -17, 20.2, -16.5, 168, ramp(176, 177, 18, 20.2, 'u'), pl); B.box(20.2, -17, 25, cv0, 164.5, 176.2); B.box(19.7, -12.4, cu0, V0, 174, 176.2); B.box(20.2, -17, 25, -16.65, 164.5, 177, pl); B.box(24.65, -16.65, 25, cv0, 164.5, 177, pl); B.box(21.7, -10.1, 23.4, cv0, 176.2, 176.42);
   });
 
   /* ================= ARRIVAL: portal, tunnel, waiting room, elevator, 1919 to 1920 ================= */
@@ -345,8 +348,10 @@ export function campus(ter: Terrain): Campus {
   const bore = (w: number, spring: number, n = 18): V2[] => [[w, 0], [w, spring], ...Array.from({ length: n - 1 }, (_, i): V2 => { const a = ((i + 1) / n) * Math.PI; return [Math.cos(a) * w, spring + Math.sin(a) * w * 0.85]; }), [-w, spring], [-w, 0]];
   const hw = 1.2, spr = 1.65, room = 2.55;
   B.with({ b: 'tunnel', lv: 'T', id: 'tunnel', layer: 'sub', mat: 'concrete', conf: 'B' }, () => {
-    const out: V2[] = [[1.95, -0.35], [1.95, 2.0], [1.1, 3.05], [-1.1, 3.05], [-1.95, 2.0], [-1.95, -0.35]], plain = bore(hw, spr), nich: V2[] = [[hw, 0], [hw, 0.8], [hw + 0.42, 0.8], [hw + 0.42, spr + 0.05], ...plain.slice(2, -2).filter((p) => p[1] > spr + 0.08 && Math.abs(p[0]) < hw - 0.001), [-hw - 0.42, spr + 0.05], [-hw - 0.42, 0.8], [-hw, 0.8], [-hw, 0]];
-    const s0 = 3.5, s1 = TUNNEL_LENGTH - room, n = Math.round((s1 - s0) / 1.95); for (let i = 0; i < n; i++) sweep(s0 + ((s1 - s0) * i) / n, s0 + ((s1 - s0) * (i + 1)) / n, out, i > 3 && i < n - 2 && i % 2 ? nich : plain);
+    const out: V2[] = [[1.95, -0.35], [1.95, 2.0], [1.1, 3.05], [-1.1, 3.05], [-1.95, 2.0], [-1.95, -0.35]], plain = bore(hw, spr);
+    const s0 = 3.5, s1 = TUNNEL_LENGTH - room, n = Math.round((s1 - s0) / 1.95); for (let i = 0; i < n; i++) sweep(s0 + ((s1 - s0) * i) / n, s0 + ((s1 - s0) * (i + 1)) / n, out, plain);
+    for (let i = 0; i < 19; i++) for (const q of [-1, 1]) { const s = s0 + 6 + i * 3.75; const o = (a: number, b: number, z0: number, z1: number, d: number) => sweep(s + a, s + b, [[q * (hw + 0.02), z0], [q * (hw + 0.02), z1], [q * (hw - d), z1], [q * (hw - d), z0]], null, { layer: 'detail', mat: 'wood', id: 'tunnel' }); o(-0.4, 0.4, 0.95, 1.02, 0.1); o(-0.4, 0.4, 1.68, 1.75, 0.1); o(-0.4, -0.33, 1.02, 1.68, 0.1); o(0.33, 0.4, 1.02, 1.68, 0.1); o(-0.33, 0.33, 1.02, 1.68, 0.03); }
+    sweep(s0, s1, [[hw + 0.01, 0], [hw + 0.01, 0.12], [hw - 0.03, 0.12], [hw - 0.03, 0]], null, { layer: 'detail' }); sweep(s0, s1, [[-hw - 0.01, 0], [-hw - 0.01, 0.12], [-hw + 0.03, 0.12], [-hw + 0.03, 0]], null, { layer: 'detail' });
   });
   B.with({ b: 'tunnel', lv: 'T', id: 'waiting', layer: 'sub', mat: 'concrete', conf: 'C' }, () => {
     const [ru, rv] = TUNNEL.room, z = TUNNEL.z1, oct = (r: number, rot = 22.5): V2[] => { const base = Math.atan2(T[1], T[0]); return Array.from({ length: 8 }, (_, i) => { const a = base + ((rot + i * 45) * Math.PI) / 180, R = r / Math.cos(Math.PI / 8); return [ru + Math.cos(a) * R, rv + Math.sin(a) * R] as V2; }); }, p = oct(room + 0.45);
@@ -361,12 +366,16 @@ export function campus(ter: Terrain): Campus {
   B.with({ b: 'portal', lv: 'T', id: 'portal', layer: 'walls', mat: 'concrete', conf: 'B' }, () => {
     // front face is seen with its left on the hill side; a to b keeps the exterior on the right
     const a = at(0, 3.65), b = at(0, -3.65), L = 7.3, z = TUNNEL.z0, H = 4.9, f = (s0: number, s1: number, z0: number, z1: number, d0: number, d1: number) => B.profile(a, b, [[s0, z + z0], [s1, z + z0], [s1, z + z1], [s0, z + z1]], [], d0, d1, { layer: 'detail' });
-    const m = L / 2, hole: V2[] = [[m - hw, z], [m - hw, z + 2.55], [m - hw * 0.62, z + 2.95], [m + hw * 0.62, z + 2.95], [m + hw, z + 2.55], [m + hw, z]];
-    B.profile(a, b, [[0, z - 1.2], [L, z - 1.2], [L, z + 4.1], [L - 0.35, z + 4.1], [L - 0.35, z + 4.55], [L - 0.75, z + 4.55], [L - 0.75, z + H], [0.75, z + H], [0.75, z + 4.55], [0.35, z + 4.55], [0.35, z + 4.1], [0, z + 4.1]], [[...hole].reverse()], 0, 3.7);
-    f(-0.12, L + 0.12, 3.5, 3.72, -0.22, 0.02); f(-0.05, L + 0.05, 3.35, 3.5, -0.12, 0.02); f(0.3, L - 0.3, 4.1, 4.25, -0.12, 0.02); f(0.7, L - 0.7, 4.72, H + 0.03, -0.12, 0.02);
-    for (const s of [0.25, L - 1.75]) { f(s, s + 1.5, 0, 0.35, -0.24, 0.02); f(s + 0.1, s + 1.4, 0.35, 3.35, -0.14, 0.02); for (let i = 0; i < 4; i++) { const c = z + 0.75 + i * 0.7, x = s + 0.75; for (const [r, dp] of [[0.5, -0.2], [0.3, -0.25], [0.13, -0.3]]) B.profile(a, b, [[x - r, c], [x, c - r * 0.64], [x + r, c], [x, c + r * 0.64]], [], dp, -0.1, { layer: 'detail' }); } }
-    for (let i = 0; i < 13; i++) { const s = 0.36 + i * 0.52; f(s, s + 0.28, 3.8, 4.0, -0.1, 0.02); if (i > 0 && i < 12) f(s + 0.06, s + 0.34, 4.34, 4.6, -0.08, 0.02); } f(m - 1.55, m - hw, 0, 3.1, -0.1, 0.02); f(m + hw, m + 1.55, 0, 3.1, -0.1, 0.02); f(m - 1.55, m + 1.55, 2.98, 3.22, -0.12, 0.02);
-    B.with({ conf: 'C', layer: 'site' }, () => { B.prism([at(0, 2.6), at(0, -2.6), at(-2.4, -2.6), at(-2.4, 2.6)], z - 1.3, z); B.flight(at(-4.9), at(-2.4), 142.95, z, 4.2, {}, 141.8); for (const q of [2.1, -2.6]) { B.prism([at(-2.3, q), at(-2.3, q + 0.5), at(-4.9, q + 0.5), at(-4.9, q)], 141.8, 143.75); B.prism([at(-4.4, q - 0.08), at(-4.4, q + 0.58), at(-5.05, q + 0.58), at(-5.05, q - 0.08)], 141.8, 144.0); } });
+    const m = L / 2, dw = 0.8, dh = 2.35, hole: V2[] = [[m - dw, z], [m - dw, z + dh], [m + dw, z + dh], [m + dw, z]], hall: V2[] = [[m - hw, z], [m - hw, z + 2.6], [m + hw, z + 2.6], [m + hw, z]];
+    const mass = (d0: number, d1: number, h: V2[]) => B.profile(a, b, [[0, z - 1.2], [L, z - 1.2], [L, z + 3.75], [L - 0.2, z + 3.75], [L - 0.2, z + 4.45], [L, z + 4.45], [L, z + H], [0, z + H], [0, z + 4.45], [0.2, z + 4.45], [0.2, z + 3.75], [0, z + 3.75]], [[...h].reverse()], d0, d1); mass(0, 0.6, hole); mass(0.6, 3.7, hall);
+    f(-0.14, L + 0.14, 4.45, 4.62, -0.2, 0.02); f(-0.24, L + 0.24, 4.62, H, -0.32, 0.02); f(-0.1, L + 0.1, 3.62, 3.76, -0.14, 0.02); f(-0.1, m - 1.02, 0, 0.42, -0.14, 0.02); f(m + 1.02, L + 0.1, 0, 0.42, -0.14, 0.02); // cornice, string course, plinth
+    for (const s of [0, L - 1.25]) { f(s, s + 1.25, 0.42, 3.62, -0.08, 0.02); for (let i = 1; i < 6; i++) f(s, s + 1.25, 0.42 + i * 0.533 - 0.02, 0.42 + i * 0.533 + 0.02, -0.095, -0.06); } // coursed piers
+    for (let i = 0; i < 11; i++) f(0.5 + i * 0.58, 0.8 + i * 0.58, 3.92, 4.28, -0.12, 0.02); // blocks in the upper frieze
+    // sculpted surround: fret panels either side of the door, a row of masks simplified to stepped blocks above
+    f(m - 2.2, m - 2.05, 0.42, 3.4, -0.12, 0.02); f(m + 2.05, m + 2.2, 0.42, 3.4, -0.12, 0.02); f(m - 2.05, m + 2.05, 3.25, 3.4, -0.12, 0.02); f(m - 1.02, m - dw, 0, 2.6, -0.16, 0.02); f(m + dw, m + 1.02, 0, 2.6, -0.16, 0.02); f(m - 1.02, m + 1.02, 2.38, 2.6, -0.16, 0.02);
+    for (const c of [m - 1.54, m + 1.54]) for (let i = 0; i < 4; i++) { const y = z + 0.74 + i * 0.6, w = 0.44, h = 0.3; for (const [o, q, d] of [[1, 0.72, -0.1], [0.5, 0.24, -0.13]]) B.profile(a, b, [[c - w * o, y], [c, y - h * o], [c + w * o, y], [c, y + h * o]], [[[c - w * q, y], [c, y + h * q], [c + w * q, y], [c, y - h * q]]], d, 0.02, { layer: 'detail' }); }
+    for (let i = 0; i < 7; i++) { const c = m - 1.74 + i * 0.58; f(c - 0.2, c + 0.2, 2.74, 2.86, -0.1, 0.02); f(c - 0.13, c + 0.13, 2.86, 2.98, -0.13, 0.02); f(c - 0.06, c + 0.06, 2.98, 3.12, -0.16, 0.02); }
+    B.with({ conf: 'C', layer: 'site' }, () => { B.prism([at(0, 2.6), at(0, -2.6), at(-2.4, -2.6), at(-2.4, 2.6)], z - 1.3, z); B.flight(at(-4.9), at(-2.4), 142.95, z, 4.2, {}, 141.8); for (const q of [2.1, -2.6]) { B.prism([at(-2.3, q), at(-2.3, q + 0.5), at(-4.9, q + 0.5), at(-4.9, q)], 141.8, 143.95); B.prism([at(-4.4, q - 0.08), at(-4.4, q + 0.58), at(-5.05, q + 0.58), at(-5.05, q - 0.08)], 141.8, 144.15); } });
   });
   const p0 = W(...at(-2.6), 0), p1 = W(...at(TUNNEL_LENGTH - 1), 0), dx = p1[0] - p0[0], dz = p1[2] - p0[2], tl = Math.hypot(dx, dz);
   voids.push({ x: (p0[0] + p1[0]) / 2, z: (p0[2] + p1[2]) / 2, a: Math.atan2(-dz, dx), hx: tl / 2, hz: hw + 0.55, y0: TUNNEL.z0 - 0.1 - DATUM, y1: TUNNEL.z1 + 2.95 - DATUM });
