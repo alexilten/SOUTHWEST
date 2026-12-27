@@ -13,6 +13,7 @@ Checks actually done, December 27, 2026, in Chromium with software graphics.
 - The arrival film plays from the street to the courtyard and hands back control.
 - Measuring returns the distance between picked points.
 - Export: Rhino 9 files read back with McNeel's library, every object valid. DWG read with LibreDWG and DXF with ezdxf, no errors, entity counts match. The NURBS model has 2,398 polysurfaces, all valid and closed, and its surface area and volume agree with the mesh on every layer (within 0.4 and 0.6 percent). PDF, DWG and DXF pages rendered and looked at.
+- Hosted page: loads, and the Rhino export reaches the save prompt, in a local copy of the claude.ai viewer.
 
 ## Not checked
 - Opening exports in Rhino or AutoCAD themselves.

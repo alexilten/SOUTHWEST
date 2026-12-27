@@ -16,9 +16,9 @@ export function ExportPanel({ engine, close }: { engine: Engine | null; close: (
   const s = useStore(), [kind, setKind] = useState<Kind>('model'), [mf, setMf] = useState<ModelFormat>('3dm'), [df, setDf] = useState<DrawingFormat>('dwg'), [mesh, setMesh] = useState(false), [shown, setShown] = useState(false), [around, setAround] = useState(true), [here, setHere] = useState(true), [ids, setIds] = useState<string[]>([]), [k, setK] = useState<number | null>(null), [msg, setMsg] = useState('');
   const n = ids.length + (here ? 1 : 0), formats = kind === 'model' ? MODEL : DRAW, fmt = kind === 'model' ? mf : df, busy = k !== null, flip = (id: string) => setIds((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
   const run = async () => {
-    if (!engine || busy) return; setK(0); setMsg(''); await new Promise((r) => setTimeout(r, 60));
+    if (!engine || busy) return; setK(0); setMsg(''); await new Promise((r) => setTimeout(r, 60)); const was = engine.paused; engine.paused = true; // hold the view still so the export has the processor
     try { const x = await import('../export'), list = [...(here ? [null] : []), ...SETS.flatMap(([, l]) => l).filter((id) => ids.includes(id))]; const f = kind === 'model' ? await x.exportModel(engine, mf, { shown, surroundings: around, mesh }, setK) : kind === 'drawings' ? await x.exportDrawings(engine, list, df, setK) : await x.exportImages(engine, list, setK); const d = await x.save(f); setMsg(d ? `${d.name}, ${d.size > 1e6 ? `${(d.size / 1e6).toFixed(1)} MB` : `${Math.ceil(d.size / 1e3)} KB`}` : 'Nothing was saved.'); }
-    catch (x) { console.error(x); setMsg(/^This page/.test((x as Error)?.message) ? (x as Error).message : 'The export did not finish. Try fewer views, or another format.'); } setK(null);
+    catch (x) { console.error(x); setMsg(/^This page/.test((x as Error)?.message) ? (x as Error).message : 'The export did not finish. Try fewer views, or another format.'); } engine.paused = was; engine.touch(4); setK(null);
   };
   return <aside className="side glass small export"><button className="x" onClick={close} aria-label="Close"><Icon n="close" s={16} /></button><h2>Export</h2>
     <Seg v={kind} o={[['model', '3D model'], ['drawings', 'Drawings'], ['images', 'Images']]} f={(v) => { setKind(v as Kind); setMsg(''); }} />
