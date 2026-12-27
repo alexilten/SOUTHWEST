@@ -5,7 +5,7 @@ export type Tool = 'orbit' | 'views' | 'plans' | 'section' | 'explode' | 'walk' 
 export type LayerKey = 'architecture' | 'main' | 'caracol' | 'torrance' | 'poole' | 'braun' | 'grounds' | 'arrival' | 'roofs' | 'partitions' | 'slabs' | 'terrain' | 'landscape' | 'trees' | 'context' | 'figures' | 'orbs' | 'labels' | 'rooms' | 'circulation' | 'boundary' | 'levels';
 export type Section = { on: boolean; angle: number; pos: number; flip: boolean };
 export interface State {
-  ready: boolean; progress: number; tool: Tool; panel: null | 'info' | 'settings' | 'layers'; view: string; mode: Mode;
+  ready: boolean; progress: number; tool: Tool; panel: null | 'info' | 'settings' | 'layers' | 'export'; view: string; mode: Mode;
   section: Section; cut: number | null; level: string | null; explode: number;
   layers: Record<LayerKey, boolean>; walking: boolean; orb: string | null; hoverOrb: string | null; ortho: boolean;
   units: 'm' | 'ft'; present: boolean; pick: string | null; measure: { a: number[] | null; b: number[] | null };

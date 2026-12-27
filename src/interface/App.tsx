@@ -5,6 +5,7 @@ import { FILM, LEVELS, ORBS, VIEWS, VIEW_GROUPS } from '../data/places';
 import { DATUM, M2FT } from '../data/frame';
 import { CONF_COLOR, CONF_TEXT, type Mode } from '../materials/look';
 import { useStore, type LayerKey, type Tool } from '../store';
+import { ExportPanel } from './ExportPanel';
 import { Icon } from './icons';
 
 const len = (m: number, u: 'm' | 'ft') => { if (u === 'm') return `${m.toFixed(2)} m`; const t = Math.round(m * M2FT * 12), f = Math.floor(t / 12); return `${f}′ ${t % 12}″`; };
@@ -22,7 +23,7 @@ let engine: Engine | null = null;
 export function App() {
   const host = useRef<HTMLDivElement>(null), ui = useRef<HTMLDivElement>(null), s = useStore(); const [err, setErr] = useState('');
   useEffect(() => {
-    let e: Engine; try { e = engine = new Engine(host.current!, ui.current!); (window as unknown as { sw: unknown }).sw = { e, store: useStore }; e.load().catch((x) => setErr(String(x))); } catch (x) { setErr(String(x)); return; }
+    let e: Engine; try { e = engine = new Engine(host.current!, ui.current!); (window as unknown as { sw: unknown }).sw = { e, store: useStore, exp: () => import("../export") }; e.load().catch((x) => setErr(String(x))); } catch (x) { setErr(String(x)); return; }
     return () => { e.dispose(); engine = null; };
   }, []);
   const tool = useCallback((t: Tool) => {
@@ -55,6 +56,7 @@ export function App() {
         <Btn n="info" t="Information" on={s.panel === 'info'} f={() => s.set({ panel: s.panel === 'info' ? null : 'info' })} />
         <Btn n="ruler" t="Measure (M)" on={s.tool === 'measure'} f={() => tool('measure')} />
         <Btn n="target" t="Inspect (I)" on={s.tool === 'inspect'} f={() => tool('inspect')} />
+        <Btn n="down" t="Export" on={s.panel === 'export'} f={() => s.set({ panel: s.panel === 'export' ? null : 'export' })} />
         <Btn n="settings" t="Settings" on={s.panel === 'settings'} f={() => s.set({ panel: s.panel === 'settings' ? null : 'settings' })} />
         <Btn n="full" t="Full screen" f={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())} />
       </nav>
@@ -96,19 +98,15 @@ const Thumb = ({ id }: { id: string }) => <img src={`${import.meta.env.BASE_URL}
 function Side() {
   const s = useStore(), el = s.pick ? ELEMENTS[s.pick] : null;
   if (s.panel === 'info') return <aside className="side glass"><button className="x" onClick={() => s.set({ panel: null })} aria-label="Close"><Icon n="close" s={16} /></button><h2>Southwest Museum</h2><p className="sub">234 Museum Drive, Mount Washington</p><dl>{FACTS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl><h3>Confidence</h3><Key /><h3>Sources</h3><ul>{SOURCES.map((x) => <li key={x.id}><a href={x.url} target="_blank" rel="noreferrer">{x.title}</a><small>{x.by}</small></li>)}</ul></aside>;
+  if (s.panel === 'export') return <ExportPanel engine={engine} close={() => s.set({ panel: null })} />;
   if (s.panel === 'settings') return <aside className="side glass small"><button className="x" onClick={() => s.set({ panel: null })} aria-label="Close"><Icon n="close" s={16} /></button><h2>Settings</h2>
     <Seg t="Units" v={s.units} o={[['ft', 'Feet'], ['m', 'Meters']]} f={(v) => s.set({ units: v as 'm' })} /><Seg t="Lens" v={s.ortho ? 'o' : 'p'} o={[['p', 'Perspective'], ['o', 'Orthographic']]} f={toggleOrtho} /><Seg t="Quality" v={s.quality} o={[['auto', 'Automatic'], ['high', 'High'], ['light', 'Light']]} f={(v) => { s.set({ quality: v as 'auto' }); engine?.resize(); }} />
     <label className="rng"><span>Walking speed</span><input type="range" min={0.7} max={3.2} step={0.05} value={s.speed} onChange={(e) => s.set({ speed: +e.target.value })} /></label>
-    <button className="act" onClick={() => s.set({ present: true, panel: null })}><Icon n="eye" s={17} />Presentation mode<kbd>F</kbd></button><button className="act" onClick={() => void save()}><Icon n="down" s={17} />Export geometry (GLB)</button></aside>;
+    <button className="act" onClick={() => s.set({ present: true, panel: null })}><Icon n="eye" s={17} />Presentation mode<kbd>F</kbd></button></aside>;
   if (el) return <aside className="side glass small"><button className="x" onClick={() => s.set({ pick: null })} aria-label="Close"><Icon n="close" s={16} /></button><h2>{el.name}</h2><p className="sub">{el.date}</p><p>{el.text}</p><dl>{el.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{typeof v === 'number' ? len(v, s.units) : v}</dd></div>)}</dl><p className="conf"><i style={{ background: CONF_COLOR[el.conf] }} />{CONF_TEXT[el.conf][0]}. {el.why}</p><ul>{el.src.map((id) => { const x = SOURCES.find((q) => q.id === id)!; return <li key={id}><a href={x.url} target="_blank" rel="noreferrer">{x.title}</a></li>; })}</ul><button className="act" onClick={() => engine?.frame(s.pick!)}><Icon n="target" s={17} />Frame this part</button></aside>;
   return null;
 }
 const Seg = ({ t, v, o, f }: { t: string; v: string; o: [string, string][]; f: (v: string) => void }) => <div className="segrow"><span>{t}</span><div className="modes">{o.map(([k, n]) => <button key={k} className={k === v ? 'on' : ''} onClick={() => k !== v && f(k)}>{n}</button>)}</div></div>;
-async function save() {
-  const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js'); const { Group, Mesh, MeshStandardMaterial } = await import('three'); const g = new Group(), m = new Map<string, InstanceType<typeof MeshStandardMaterial>>();
-  for (const { p } of engine!.meshes) { if (!m.has(p.mat)) m.set(p.mat, new MeshStandardMaterial({ name: p.mat, color: '#f4f1ea' })); const x = new Mesh(p.geo, m.get(p.mat)); x.name = [p.b, p.lv, p.layer, p.id].join('__'); x.userData = { building: p.b, level: p.lv, layer: p.layer, element: p.id, confidence: p.conf }; g.add(x); }
-  const b = await new GLTFExporter().parseAsync(g, { binary: true }); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b as ArrayBuffer], { type: 'model/gltf-binary' })); a.download = 'southwest-museum.glb'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-}
 function useInfo() { const [i, set] = useState<Info | null>(null); useEffect(() => { let last = 0, t = 0; const w = setInterval(() => { if (engine && !t) { t = 1; engine.on((x) => { const n = performance.now(); if (n - last > 70) { last = n; set({ ...x }); } }); } }, 200); return () => clearInterval(w); }, []); return i; }
 function Status() {
   const s = useStore(), i = useInfo(); if (!i) return null; const orb = ORBS.find((o) => o.id === s.orb), name = s.walking ? orb?.name ?? 'Walking' : s.level ? LEVELS.find((l) => l.id === s.level)?.name : VIEWS[s.view]?.name ?? 'Free view';
