@@ -188,9 +188,10 @@ export class Engine {
     this.raf = requestAnimationFrame(this.loop); if (this.paused) return; const raw = (now - this.last) / 1000, dt = Math.min(0.05, raw || 0.016); this.last = now; this.tick(dt);
     if (this.streak > 4 && raw < 0.3) { this.frameMs += (raw * 1000 - this.frameMs) * 0.06; this.fps = 1000 / this.frameMs; this.adapt(); }
   };
-  private adaptAt = 0;
-  /** draw movement smaller when it cannot hold about 45 frames a second; the still picture is always full size */
-  adapt() { const t = performance.now(), q = this.post; if (t - this.adaptAt < 1000 || useStore.getState().quality !== 'auto') return; if (this.frameMs > 23 && q.scale > 0.6) { q.scale = Math.max(0.6, q.scale * 0.85); this.adaptAt = t; } else if (this.frameMs < 13 && q.scale < 1 && t - this.adaptAt > 8000) { q.scale = Math.min(1, q.scale * 1.1); this.adaptAt = t; } }
+  /** use half the sky lights while moving */
+  private lean = false; private adaptAt = 0;
+  /** use fewer sky lights, then draw movement smaller, when it cannot hold about 45 frames a second; the still picture is always full size */
+  adapt() { const t = performance.now(), q = this.post; if (t - this.adaptAt < 1000 || useStore.getState().quality !== 'auto') return; if (this.frameMs > 23 && !this.lean) { this.lean = true; this.adaptAt = t; } else if (this.frameMs > 23 && q.scale > 0.6) { q.scale = Math.max(0.6, q.scale * 0.85); this.adaptAt = t; } else if (this.frameMs < 13 && q.scale < 1 && t - this.adaptAt > 8000) { q.scale = Math.min(1, q.scale * 1.1); this.adaptAt = t; } }
   tick(dt: number) {
     const s = useStore.getState(); let moving = false;
     if (this.fly) {
@@ -230,7 +231,7 @@ export class Engine {
     if (move) {
       // a fixed ring of sky lights stands in for the gathered sky, so nothing changes tone when the view comes to rest
       const flat = this.sunI === 0, share = flat ? 0.35 : 0.84 - 0.6 * I, gc = this.hemi.groundColor.clone(); this.hemi.intensity = amb * (1 - share); if (!flat) this.hemi.groundColor.multiplyScalar(3.2 - 2.1 * Math.min(1, I * 1.3));
-      for (const l of this.dome) l.intensity = (2 * this.hemiI * share) / this.dome.length;
+      const some = this.lean && this.dome.length === 8, on = some ? 4 : this.dome.length; this.dome.forEach((l, i) => (l.intensity = some && ![0, 2, 5, 7].includes(i) ? 0 : (2 * this.hemiI * share) / on));
       this.sky.intensity = 0; this.sky.shadow.needsUpdate = false; this.aimLight(this.sun, Engine.SUN, c, rad); const key = [rad, c.x, c.y, c.z].join(); if (key !== this.shadowKey) { this.r.shadowMap.needsUpdate = true; this.shadowKey = key; }
       beauty(); this.hemi.groundColor.copy(gc); this.post.occlusion(cam as never, walk ? 1.1 + 0.9 * this.indoor : THREE.MathUtils.clamp(this.rig.cur.h * 0.03, 0.8, 6)); this.post.live(this.aoK * (flat ? 1 : 0.3 + 0.7 * I), k); this.post.output(); this.post.n = 0;
     } else {
