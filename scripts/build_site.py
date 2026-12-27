@@ -42,6 +42,9 @@ for b in json.load(open(f'{D}/ov_building.json')):
         else: top = float(np.median(gs)) + (b['h'] or 5); src = 'overture'
         top = max(top, max(gs)+2.4)
         s = pl.simplify(.25)
+        # canopy over a small roof can pass for a storey: hold houses to 8 m above their highest ground
+        if s.area < 20: continue
+        top = min(top, max(gs) + (8 if s.area < 250 else 14))
         B.append(dict(p=[[round(x, 1), round(y, 1)] for x, y in s.exterior.coords[:-1]], z0=round(min(gs)-OZ-1, 1), z1=round(top-OZ, 1), near=near, **({'n': b['name']} if b['name'] else {})))
 # --- trees: canopy maxima in lidar height model outside every footprint
 from scipy.ndimage import binary_dilation

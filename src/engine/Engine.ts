@@ -61,7 +61,7 @@ export class Engine {
   materials() {
     const keys: Key[] = ['plaster', 'inner', 'tile', 'floor', 'concrete', 'stone', 'wood', 'glass', 'metal', 'context', 'tree', 'person'];
     for (const k of keys) this.mats.set(k, new THREE.MeshStandardMaterial({ roughness: k === 'glass' ? 0.25 : 0.95, side: k === 'tree' || k === 'glass' ? THREE.DoubleSide : THREE.FrontSide, shadowSide: THREE.DoubleSide, clippingPlanes: this.sec.active, clipShadows: true, ...(k === 'glass' ? { transparent: true, opacity: 0.32, depthWrite: false } : {}) }));
-    this.mats.get('tree')!.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;'); };
+    this.mats.get('tree')!.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;').replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replaceAll('getShadow(', '.5 + .5 * getShadow(')); };
     this.mats.set('terrain', groundMaterial(this.sec.active)); this.mats.set('side', skirtMaterial(this.sec.active));
     for (const c of 'ABCD') this.conf.set(c, new THREE.MeshStandardMaterial({ roughness: 0.95, color: CONF_COLOR[c as 'A'], shadowSide: THREE.DoubleSide, clippingPlanes: this.sec.active, clipShadows: true }));
     this.lineMat.clippingPlanes = this.sec.active;
@@ -143,7 +143,7 @@ export class Engine {
   /* ---- views and walking ---------------------------------------- */
   go(id: string, dur = 2) {
     const v = VIEWS[id]; if (!v) return; const s = useStore.getState(); if (s.walking) { this.leave(() => this.go(id, dur)); return; }
-    useStore.setState({ view: id, tool: s.tool === 'walk' ? 'orbit' : s.tool, ortho: v.pose.fov < 0.35, section: v.section ? { ...v.section } : { ...s.section, on: false }, cut: v.cut ?? null, level: v.level ?? null, explode: v.explode ?? 0, layers: { ...s.layers, circulation: !!v.circ, ...(v.trees === false ? { trees: false } : { trees: true }), ...(v.roofs === false ? {} : { roofs: true }) } });
+    useStore.setState({ view: id, tool: s.tool === 'walk' ? 'orbit' : s.tool, ortho: v.pose.fov < 0.35, section: v.section ? { ...v.section } : { ...s.section, on: false }, cut: v.cut ?? null, level: v.level ?? null, explode: v.explode ?? 0, layers: { ...s.layers, circulation: !!v.circ, rooms: !!v.level && v.level !== 'site', ...(v.trees === false ? { trees: false } : { trees: true }), ...(v.roofs === false ? {} : { roofs: true }) } });
     this.rig.flyTo(v.pose, dur);
   }
   camera() { return this.fly || this.path || useStore.getState().walking ? this.wcam : this.rig.camera; }
@@ -199,7 +199,7 @@ export class Engine {
   draw(move: boolean) {
     const s = useStore.getState(), cam = this.camera() as THREE.PerspectiveCamera, walk = cam === this.wcam; if (walk) { cam.aspect = this.w / this.h; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
     const size = walk ? 50 : this.rig.cur.h * Math.max(1, this.rig.aspect * 0.8), rad = size < 60 ? 55 : size < 130 ? 100 : size < 300 ? 200 : VIEWS[s.view]?.wide ? 700 : 330, c = walk ? cam.position.clone() : new THREE.Vector3(...this.rig.cur.t); if (rad >= 200) c.set(0, 0, 0); else { const g = rad / 5; c.set(Math.round(c.x / g) * g, Math.round(c.y / g) * g, Math.round(c.z / g) * g); }
-    this.sec.sync(); this.sun.intensity = this.sunI;
+    this.sec.sync(); this.sun.intensity = this.sunI * (s.cut !== null && !walk ? 0.55 : 1);
     // under a roof the sky is shut out, so bounced light takes over
     if (walk && this.walker && !this.fly) { const c0 = cam.position, h = this.walker.bvh.raycastFirst(new THREE.Ray(c0.clone(), new THREE.Vector3(0, 1, 0)), THREE.DoubleSide, 0, 20), t = h ? 1 : 0; this.indoor += (t - this.indoor) * (move ? 0.12 : 1); if (Math.abs(t - this.indoor) < 0.01) this.indoor = t; } else if (!walk) this.indoor = 0;
     const cutaway = !walk && (s.section.on || s.cut !== null), I = Math.max(this.indoor, cutaway ? 0.45 : 0) * (this.sunI ? 1 : 0), amb = this.hemiI * (1 + 0.28 * I); this.fillA.intensity = 0.62 * I; this.fillB.intensity = 0.4 * I;

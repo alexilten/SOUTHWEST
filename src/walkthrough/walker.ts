@@ -30,7 +30,7 @@ export class Walker {
   private step(dt: number) {
     const p = this.pos; p.x += this.vel.x * dt; p.z += this.vel.z * dt;
     // body capsule stays clear of anything lower than a stair riser, the floor ray does the rest
-    this.a.set(p.x, p.y - EYE + 0.36 + RAD, p.z); this.b.set(p.x, p.y + 0.06, p.z); this.seg.start.copy(this.a); this.seg.end.copy(this.b);
+    this.a.set(p.x, p.y - EYE + 0.36 + RAD, p.z); this.b.set(p.x, p.y - 0.12, p.z); this.seg.start.copy(this.a); this.seg.end.copy(this.b);
     this.box.makeEmpty().expandByPoint(this.a).expandByPoint(this.b).expandByScalar(RAD); const t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
     this.bvh.shapecast({ intersectsBounds: (b) => b.intersectsBox(this.box), intersectsTriangle: (tri) => {
       const d = tri.closestPointToSegment(this.seg, t1, t2); if (d < RAD) { const v = t2.sub(t1); v.y = 0; if (v.lengthSq() < 1e-10) return false; v.normalize().multiplyScalar(RAD - d); this.seg.start.add(v); this.seg.end.add(v); } return false; } });

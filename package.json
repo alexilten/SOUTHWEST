@@ -11,8 +11,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@node-projects/acad-ts": "^3.11.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "rhino3dm": "^9.2.0",
     "three": "^0.188.0",
     "three-mesh-bvh": "^0.10.1",
     "zustand": "^5.1.1"

@@ -75,15 +75,15 @@ export function campus(ter: Terrain): Campus {
     const faces: [V2[], (u: number, v: number) => number][] = [[[[u0, v0], [u1, v0], [r1, vm], [r0, vm]], k(v0, vm, 'v')], [[[u1, v0], [u1, v1], [r1, vm]], k(u1, r1, 'u')], [[[u1, v1], [u0, v1], [r0, vm], [r1, vm]], k(v1, vm, 'v')], [[[u0, v1], [u0, v0], [r0, vm]], k(u0, r0, 'u')]];
     for (const [p, z] of faces) { B.prism(p, (u, v) => z(u, v) - th, z, { layer: 'roofs', mat: 'tile' }); const q = p.length === 4 ? p : [p[0], p[1], p[2], p[2]]; B.ribs(q[0], q[1], q[3], q[2], z, 0.34, { id: 'ribs' }); }
   };
-  /** Coved barrel ceiling as a shell; windows push up into it and skylights open its crown. Runs along u. */
-  const vault = (u0: number, u1: number, v0: number, v1: number, spring: number, crown: number, wins: { S: number[]; N: number[] }, sky: V2[], reach = 1.05) => {
-    const r = (v1 - v0) / 2, ww = 0.86, top = 186.86, cuts = [...new Set([u0, u1, ...wins.S.concat(wins.N).flatMap((u) => [u - ww, u + ww]), ...sky.flat()])].filter((u) => u >= u0 && u <= u1).sort((a, b) => a - b);
+  /** Coved barrel ceiling as a shell; skylights open its crown. Runs along u. */
+  const vault = (u0: number, u1: number, v0: number, v1: number, spring: number, crown: number, sky: V2[], reach = 1.05) => {
+    const r = (v1 - v0) / 2, cuts = [...new Set([u0, u1, ...sky.flat()])].filter((u) => u >= u0 && u <= u1).sort((a, b) => a - b);
     const z = (x: number) => spring + (crown - spring) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(x) / r, 2)));
     for (let i = 0; i < cuts.length - 1; i++) {
-      const a = cuts[i], b = cuts[i + 1], m = (a + b) / 2; if (b - a < 0.02) continue; const S = wins.S.some((u) => Math.abs(u - m) < ww), N = wins.N.some((u) => Math.abs(u - m) < ww), open = sky.some((s) => m > s[0] && m < s[1]);
+      const a = cuts[i], b = cuts[i + 1], m = (a + b) / 2; if (b - a < 0.02) continue; const open = sky.some((s) => m > s[0] && m < s[1]);
       for (const [x0, x1] of open ? [[-r, -reach], [reach, r]] : [[-r, r]]) {
         const n = open ? 14 : 30, lo: V2[] = [], hi: V2[] = [];
-        for (let j = 0; j <= n; j++) { const x = x0 + ((x1 - x0) * j) / n; let y = z(x); if ((S && x < 0) || (N && x > 0)) y = Math.max(y, top); lo.push([x + r, y]); hi.push([x + r, y + 0.13]); }
+        for (let j = 0; j <= n; j++) { const x = x0 + ((x1 - x0) * j) / n; const y = z(x); lo.push([x + r, y]); hi.push([x + r, y + 0.13]); }
         B.profile([a, v1], [a, v0], [...lo.map(([x, y]) => [2 * r - x, y] as V2), ...hi.reverse().map(([x, y]) => [2 * r - x, y] as V2)], [], 0, b - a, { layer: 'roofs', mat: 'inner', id: 'halls' });
       }
     }
@@ -135,7 +135,7 @@ export function campus(ter: Terrain): Campus {
   // coved ceilings, ridge skylights and wall articulation of the two halls
   const sky = (from: number, n: number): V2[] => Array.from({ length: n }, (_, i) => [from + i * 2.46, from + i * 2.46 + 1.62] as V2), sk1 = sky(-23.45, 8), sk2 = sky(6.35, 5);
   B.with({ b: 'main', lv: 'L2', id: 'halls', conf: 'B' }, () => {
-    vault(-25.1, -3.3, -6.75, 2.55, 186.3, 188.55, { S: wS, N: [-10.97, -8.04] }, sk1); vault(4.75, 19.6, -6.75, 2.55, 186.3, 188.55, { S: wE, N: [15.83] }, sk2);
+    vault(-25.1, -3.3, -6.75, 2.55, 186.3, 188.55, sk1); vault(4.75, 19.6, -6.75, 2.55, 186.3, 188.55, sk2);
     const c = 185.98; cornice([-25.1, -6.75], [-3.3, -6.75], c, wS.map((u) => u + 25.1)); cornice([-3.3, 2.55], [-25.1, 2.55], c, [-10.97, -8.04].map((u) => -3.3 - u)); cornice([4.75, -6.75], [19.6, -6.75], c, wE.map((u) => u - 4.75)); cornice([19.6, 2.55], [4.75, 2.55], c, [19.6 - 15.83]);
     // case fronts below a continuous ledge, plain sunk panels above, as photographed
     const frame = (a: V2, b: V2, x: number, w: number, z0: number, z1: number, d: number, f = 0.08) => B.profile(a, b, [[x - w / 2, z0], [x + w / 2, z0], [x + w / 2, z1], [x - w / 2, z1]], [[[x - w / 2 + f, z0 + f], [x + w / 2 - f, z0 + f], [x + w / 2 - f, z1 - f], [x - w / 2 + f, z1 - f]]], 0, d, { layer: 'detail', mat: 'inner', conf: 'C' });
@@ -222,7 +222,7 @@ export function campus(ter: Terrain): Campus {
         const start = ang, half = 24, free = turn - 2 * half, da = free / (n - 1);
         const wedge = (a0: number, a1: number, zb: number, zz: number) => { const outer: V2[] = [pos(a0)]; for (let c = 45 + 90 * Math.ceil((a0 - 45) / 90); c < a1 - 0.01; c += 90) if (c > a0 + 0.01) outer.push(pos(c)); outer.push(pos(a1)); const m = Math.max(1, Math.round((a1 - a0) / 20)), inn: V2[] = Array.from({ length: m + 1 }, (_, j) => pos(a1 + ((a0 - a1) * j) / m, 0.24)); B.prism([...outer, ...inn], zb, zz, { layer: 'stairs', mat: 'concrete' }); const wall = Array.from({ length: m + 1 }, (_, j) => pos(a1 + ((a0 - a1) * j) / m, 0.24)); B.prism([...wall.slice().reverse().map((q): V2 => q), ...Array.from({ length: m + 1 }, (_, j) => pos(a1 + ((a0 - a1) * j) / m, 0.18))], zb, zz + 0.95, { layer: 'stairs', mat: 'inner' }); };
         if (i === 1) wedge(start - half, start + half, z - 0.2, z); // first landing is on the floor itself
-        for (let j = 1; j < n; j++) { const a0 = start + half + (j - 1) * da; wedge(a0, a0 + da + 0.4, z + rise * j - rise - 0.13, z + rise * j); }
+        for (let j = 1; j < n; j++) { const a0 = start + half + (j - 1) * da; wedge(a0, a0 + da + 0.4, z + rise * j - rise - 0.08, z + rise * j); }
         wedge(start + turn - half, start + turn + half, zt - 0.2, zt); ang = start + turn;
       });
     }));
